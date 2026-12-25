@@ -62,7 +62,12 @@ Pages 使用 `main` 分支的 `/(root)` 目錄部署。修改根目錄檔案並�
 
 ## 目前版本
 
-**v1.9 — Dynamic Exploration & Tidal Swimming**
+**v2.0 — Hidden Trial & Star-Sight Exploration**
+
+- Added a hidden Star Vein Trial chamber in the Forest region, unlocked by the Starblade ability.
+- Added a dedicated guardian boss encounter with saved checkpoint, crystal, and boss progress.
+- Added the permanent Star Sight ability as the first-clear reward, revealing three hidden Star Vein caches across the world.
+- Fixed the v1.9 water-zone drawing syntax issue found by automated validation.
 
 - Added moving lift platforms in the fortress and tide regions.
 - Added a persistent ancient switch that opens a sealed route in the ruins.

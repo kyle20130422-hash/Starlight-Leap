@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.0 — Hidden Trial & Star-Sight Exploration
+
+- Fixed the v1.9 water-zone drawing helper syntax issue identified by GitHub Actions.
+- Added a hidden Star Vein Trial chamber in the Forest region, gated by the Starblade ability.
+- Added a dedicated guardian encounter, trial checkpoint, saved trial progress, and a first-clear reward.
+- Added the permanent Star Sight ability; it reveals three collectible Star Vein caches in the ruins, fortress, and tide regions.
+- Preserved the original local save key and initializes all new progression fields without resetting existing saves.
+
+
 ## v1.9 — Dynamic Exploration & Tidal Swimming
 
 - Added moving lift platforms to the fortress and Star Tide Archipelago, with player carry and collision support.

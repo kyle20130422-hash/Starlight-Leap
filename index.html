@@ -140,7 +140,7 @@
 <div id="app">
   <canvas id="game" width="960" height="540" aria-label="星光跳躍遊戲畫面"></canvas>
   <div class="topbar">
-    <div class="brand">✦ 星光跳躍 <span style="font-weight:500;color:#9db8d5">/ STARLIGHT LEAP v1.9</span></div>
+    <div class="brand">✦ 星光跳躍 <span style="font-weight:500;color:#9db8d5">/ STARLIGHT LEAP v2.0</span></div>
     <div class="stats">
       <div class="stat" id="levelStat">第 1 關</div>
       <div class="stat" id="coinStat">◆ 0 / 14</div>
@@ -285,8 +285,8 @@ const specialStat=document.getElementById('specialStat'),weaponStat=document.get
 let state='title',last=0,camera=0,toastTimer=0,elapsed=0;
 let playerAction='idle',playerDeathTimer=0,pendingGameOverText='';
 let sceneIntroTimer=0,sceneIntroText='',bossIntroTimer=0,bossIntroText='';
-let sceneMode='region',nearbyNpcActor=null,nearbyPortal=null,nearbySecretGate=false,nearbyLockedDoor=null,nearbyV13Gate=false;
-let secretReturn={region:0,x:1980,y:405},vaultReturn={region:2,x:2440,y:405};
+let sceneMode='region',nearbyNpcActor=null,nearbyPortal=null,nearbySecretGate=false,nearbyLockedDoor=null,nearbyV13Gate=false,nearbyTrialGate=false;
+let secretReturn={region:0,x:1980,y:405},vaultReturn={region:2,x:2440,y:405},trialReturn={region:1,x:2940,y:405};
 let worldKeys=[],lockedDoors=[],dashGates=[];
 const vaultTemplate={name:'星蝕寶庫',worldW:1560,startX:65,startY:405,
  solids:[{x:0,y:470,w:340,h:90},{x:420,y:470,w:310,h:90},{x:820,y:470,w:300,h:90},{x:1210,y:470,w:350,h:90},{x:100,y:385,w:130,h:18},{x:330,y:325,w:135,h:18},{x:520,y:270,w:130,h:18},{x:750,y:360,w:140,h:18},{x:980,y:300,w:145,h:18},{x:1250,y:365,w:150,h:18}],
@@ -328,6 +328,14 @@ const secretRoomTemplate={name:'星隱密室',worldW:1240,startX:65,startY:405,
  enemies:[{x:365,y:438,w:28,h:32,min:330,max:535,dir:1,speed:88,dead:false,phase:0},{x:720,y:438,w:28,h:32,min:680,max:860,dir:-1,speed:96,dead:false,phase:1}],
  theme:{sky:'#211d45',mid:'#3b3569',ground:'#1a203b',far:'#29264d',near:'#36305e',platform:'#39395f',top:'#b5a2ed',accent:'#a994ff'},zones:[{x:80,t:'星隱密室'},{x:560,t:'星紋祭壇'},{x:980,t:'遺物之間'}]};
 
+const trialTemplate={name:'星脈試煉',worldW:1460,startX:60,startY:405,
+ solids:[{x:0,y:470,w:270,h:90},{x:350,y:470,w:260,h:90},{x:700,y:470,w:310,h:90},{x:1090,y:470,w:370,h:90},{x:100,y:390,w:130,h:18},{x:365,y:330,w:135,h:18},{x:570,y:280,w:130,h:18},{x:745,y:350,w:140,h:18},{x:935,y:300,w:140,h:18},{x:1150,y:365,w:145,h:18}],
+ spikes:[{x:280,y:450,w:62,h:20},{x:615,y:450,w:75,h:20},{x:1015,y:450,w:65,h:20}],
+ coinPositions:[[145,350],[405,285],[610,235],[790,305],[980,255],[1200,320],[1370,420]],
+ checkpoints:[{x:55,label:'試煉入口',spawnY:405},{x:720,label:'試煉中庭',spawnY:405}],goal:{x:1370,y:365,w:48,h:105},
+ enemies:[{x:380,y:438,w:30,h:32,min:350,max:570,dir:1,speed:92,dead:false,phase:0,type:'runner',hp:2},{x:745,y:438,w:34,h:34,min:710,max:970,dir:-1,speed:70,dead:false,phase:1,type:'armored',hp:4},{x:1085,y:438,w:30,h:32,min:1030,max:1230,dir:1,speed:108,dead:false,phase:2,type:'hunter',ai:'hunter',hp:3}],
+ boss:{name:'星脈試煉守門者',variant:'forest',x:1090,y:355,w:98,h:108,min:940,max:1245,dir:-1,speed:68,hp:18,maxHp:18,mode:'patrol',cooldown:1.05,windup:0,charge:0,stun:0,flash:0,dead:false},
+ theme:{sky:'#1b2445',mid:'#32436b',ground:'#1b2840',far:'#28375a',near:'#35486d',platform:'#41506e',top:'#c4d6ad',accent:'#b4e8b1'},zones:[{x:80,t:'星脈試煉・入口'},{x:650,t:'星印迴廊'},{x:1030,t:'守門者祭壇'}]};
 const PREFS_KEY='starbound-steps-settings-v16';
 const ACTION_DEFS=[
  {id:'left',label:'向左',def:'KeyA'},{id:'right',label:'向右',def:'KeyD'},{id:'jump',label:'跳躍',def:'Space'},
@@ -397,7 +405,7 @@ function audioSfx(name){
  const a=patterns[name]||[];a.forEach((v,i)=>audioTone(v[0],v[1],v[2],v[3],i*.055));
  if(name==='dash'||name==='special'||name==='hurt'||name==='bossAttack')audioNoise(name==='special'?.24:.12,name==='special'?.045:.028,name==='special'?1600:900);
 }
-function audioSceneKey(){return sceneMode==='hub'?'hub':sceneMode==='vault'?'vault':sceneMode==='secret'?'vault':levelIndex===0?'ruins':levelIndex===1?'forest':levelIndex===2?'fortress':levelIndex===3?'core':'tide';}
+function audioSceneKey(){return sceneMode==='hub'?'hub':sceneMode==='vault'?'vault':sceneMode==='secret'?'vault':sceneMode==='trial'?'forest':levelIndex===0?'ruins':levelIndex===1?'forest':levelIndex===2?'fortress':levelIndex===3?'core':'tide';}
 function audioMusicTick(){
  if(!audioEnabled||!audioContext||state!=='playing')return;
  const key=audioSceneKey(),scale=musicScales[key]||musicScales.ruins;
@@ -593,6 +601,8 @@ roomLayouts[3].splice(2,0,{id:'core_shardfield',name:'碎星回廊',start:1210,e
 roomLayouts[4][2].end=2380;
 roomLayouts[4].splice(3,0,{id:'tide_sunken_causeway',name:'沉潮石道',start:2380,end:2860,travelX:2430,markers:['✧ 星晶','潮汐高台']});
 
+// v2.0：星脈試煉與永久探索能力「星脈感知」。
+const v20Exploration={trial:{region:1,gateX:3000,requiredSkill:'starblade'},caches:3,reward:80};
 const v18RouteData=[
  {solids:[{x:710,y:370,w:142,h:18},{x:875,y:310,w:138,h:18},{x:1020,y:360,w:112,h:18}],coins:[[760,330],[925,270],[1062,320]],enemies:[{x:2440,y:438,w:30,h:32,min:2385,max:2640,dir:1,speed:92,dead:false,phase:12,type:'hunter',ai:'hunter',hp:2},{x:2960,y:438,w:34,h:34,min:2890,max:3160,dir:-1,speed:64,dead:false,phase:13,type:'armored',ai:'guard',hp:4}]},
  {solids:[{x:625,y:365,w:135,h:18},{x:785,y:305,w:135,h:18},{x:940,y:360,w:115,h:18}],coins:[[675,325],[835,265],[980,320]],enemies:[{x:1880,y:438,w:30,h:32,min:1810,max:2070,dir:1,speed:108,dead:false,phase:14,type:'runner',ai:'skirmisher',hp:2},{x:2450,y:438,w:34,h:34,min:2380,max:2700,dir:-1,speed:72,dead:false,phase:15,type:'armored',ai:'guard',hp:4}]},
@@ -649,6 +659,7 @@ function readPersistent(){
  return {skills:[],openedChests:[],brokenObjects:[],totalCrystals:0,run:null,unlockedRegions:[0],completedRegions:[],questProgress:{q_ruins:0,q_forest:0,q_fortress:0,q_core:0},claimedQuests:[],shopUpgrades:{sword:0,dash:0},exploredRooms:[],secretRoomDiscovered:false,secretRewardClaimed:false,keys:[],unlockedDoors:[],vaultDiscovered:false,secretBossDefeated:false,secretBossRewardClaimed:false,vaultRun:null,storyFragments:[],completedBosses:[],mainStoryComplete:false,accessoriesOwned:[],equippedAccessories:[],multiQuestStage:{},v13HiddenBossDiscovered:false,v13HiddenBossDefeated:false,ownedWeapons:['katana'],equippedWeapon:'katana',weaponPractice:{},weaponUpgradeLevels:{},weaponMastery:{}};
 }
 let persistent=readPersistent();
+persistent.trialDiscovered=!!persistent.trialDiscovered;persistent.trialCleared=!!persistent.trialCleared;persistent.starSight=!!persistent.starSight;persistent.collectedStarCaches=Array.isArray(persistent.collectedStarCaches)?persistent.collectedStarCaches:[];
 persistent.activatedMechanisms=Array.isArray(persistent.activatedMechanisms)?persistent.activatedMechanisms:[];persistent.tidalBreath=!!persistent.tidalBreath;
 persistent.seenRegionIntros=Array.isArray(persistent.seenRegionIntros)?persistent.seenRegionIntros:[];
 persistent.seenBossIntros=Array.isArray(persistent.seenBossIntros)?persistent.seenBossIntros:[];
@@ -735,6 +746,7 @@ function saveRun(){
  const run={scene:sceneMode,levelIndex:(sceneMode==='secret'?secretReturn.region:sceneMode==='vault'?vaultReturn.region:levelIndex),checkpointIndex,hearts,coins:coins.map(c=>!!c.got),bossDead:!!(boss&&boss.dead),hubPosition:sceneMode==='hub'?{x:player?.x??105,y:player?.y??405}:persistent.run?.hubPosition||null,regionProgress,savedAt:Date.now()};
  if(sceneMode==='secret'){run.secretReturn=secretReturn;run.secretCoins=coins.map(c=>!!c.got);run.secretCheckpointIndex=checkpointIndex;}
  if(sceneMode==='vault'){run.vaultReturn=vaultReturn;run.vaultCoins=coins.map(c=>!!c.got);run.vaultCheckpointIndex=checkpointIndex;run.bossDead=!!(boss&&boss.dead);persistent.vaultRun={vaultReturn:run.vaultReturn,vaultCoins:run.vaultCoins.slice(),vaultCheckpointIndex:checkpointIndex,bossDead:run.bossDead,hearts};}
+ if(sceneMode==='trial'){run.trialReturn=trialReturn;run.trialCoins=coins.map(c=>!!c.got);run.trialCheckpointIndex=checkpointIndex;run.trialBossDead=!!(boss&&boss.dead);}
  persistent.run=run;persistData();
 }
 function addQuestProgress(id,amount=1){
@@ -915,6 +927,7 @@ function buyShopItem(id,cost){
 }
 function interactNpc(){
  if(state!=='playing')return;
+ if(sceneMode==='region'&&nearbyTrialGate){enterTrialRoom();return;}
  if(sceneMode==='region'&&levelIndex===0&&!persistent.activatedMechanisms.includes('ruins_lift_gate')&&Math.abs((player.x+player.w/2)-3450)<82&&Math.abs(player.y-405)<90){persistent.activatedMechanisms.push('ruins_lift_gate');persistData();saveRun();toast('古代升降門已啟動！遠方石門開啟。');return;}
  if(sceneMode==='hub'){
   if(nearbyPortal){const portal=nearbyPortal;if(!(persistent.unlockedRegions||[0]).includes(portal.region)){toast(portal.region===1?'先完成星落古道，才能開啟翠葉秘境。':portal.region===2?'先完成翠葉秘境，才能開啟熔光要塞。':portal.region===3?'先完成熔光要塞，才能開啟星光核心。':'先完成星光核心主線，才能開啟星潮群島。');return;}travelToRegion(portal.region);return;}
@@ -965,6 +978,16 @@ function unlockChest(chest){
  toast(message);
  updateHud();saveRun();
 }
+function loadTrialRoom(returnData=null,restore=false){
+ sceneMode='trial';nearbyNpcActor=null;nearbyPortal=null;nearbySecretGate=false;nearbyLockedDoor=null;nearbyTrialGate=false;currentLevel=trialTemplate;worldW=trialTemplate.worldW;movingPlatforms=[];underwaterActive=false;
+ solids=trialTemplate.solids.map(v=>({...v}));spikes=trialTemplate.spikes.map(v=>({...v}));coins=trialTemplate.coinPositions.map(([x,y],i)=>({x,y,r:10,got:false,phase:i*.8}));checkpoints=trialTemplate.checkpoints.map(v=>({...v}));goal={...trialTemplate.goal};
+ enemies=trialTemplate.enemies.map((v,i)=>({...v,hp:v.hp||2,hpMax:v.hp||2,baseY:v.y,hitFlash:0,blockFlash:0,guardTimer:0,guardCooldown:1+i*.2,staggerTimer:0,lungeTimer:0,lungeCooldown:1.2,evadeTimer:0,evadeCooldown:.8,evadeDir:-1,pounceCooldown:1,pounceTimer:0}));
+ breakables=[];chests=[];secretPlatforms=[];worldKeys=[];lockedDoors=[];dashGates=[];boss={...trialTemplate.boss,phase:1,phaseNotice:0,mode:'patrol',recoverTimer:0};if(persistent.trialCleared){boss.dead=true;boss.mode='dead';boss.hp=0;}bossProjectiles=[];bossArenaHazard=null;
+ specialTimer=0;specialCooldown=0;specialTargets=new Set();weaponSkillTimer=0;weaponSkillCooldown=0;weaponSkillHitsLeft=0;weaponSkillTargets=new Set();weaponComboStep=0;weaponComboWindow=0;coinsGot=0;checkpointIndex=0;invuln=0;shake=0;particles=[];attackTimer=0;attackCooldown=0;attackTargets=new Set();dashHitTargets=new Set();
+ trialReturn=returnData||trialReturn||{region:1,x:2940,y:405};const saved=restore&&persistent.run&&persistent.run.scene==='trial'?persistent.run:null;
+ if(saved){if(Array.isArray(saved.trialCoins)){coins.forEach((c,i)=>c.got=!!saved.trialCoins[i]);coinsGot=coins.filter(c=>c.got).length;}checkpointIndex=Math.max(0,Math.min(checkpoints.length-1,Number(saved.trialCheckpointIndex)||0));if(saved.trialBossDead){boss.dead=true;boss.mode='dead';boss.hp=0;}}
+ resetPlayer(checkpoints[checkpointIndex].x,checkpoints[checkpointIndex].spawnY??405);updateHud();camera=0;
+}
 function loadVaultRoom(returnData=null,restore=false){
  sceneMode='vault';nearbyNpcActor=null;nearbyPortal=null;nearbySecretGate=false;nearbyLockedDoor=null;currentLevel=vaultTemplate;worldW=vaultTemplate.worldW;
  solids=vaultTemplate.solids.map(v=>({...v}));spikes=vaultTemplate.spikes.map(v=>({...v}));coins=vaultTemplate.coinPositions.map(([x,y],i)=>({x,y,r:10,got:false,phase:i*.8}));
@@ -982,6 +1005,13 @@ function enterVaultRoom(){
 }
 function leaveVaultRoom(){
  const ret=vaultReturn||{region:2,x:2440,y:405},lives=hearts;loadLevel(Math.max(0,Math.min(2,ret.region||2)));hearts=lives;resetPlayer(Math.max(0,Math.min(worldW-player.w,ret.x||2440)),ret.y||405);state='playing';updateHud();saveRun();toast('已離開星蝕寶庫');last=performance.now();
+}
+function enterTrialRoom(){
+ if(sceneMode!=='region'||levelIndex!==1)return;if(!unlockedSkills.has('starblade')){toast('星脈試煉尚未回應：需要先解鎖「星刃」');return;}
+ saveRun();trialReturn={region:1,x:2940,y:405};persistent.trialDiscovered=true;const id=roomKey(1,'forest_star_trial');if(!persistent.exploredRooms.includes(id))persistent.exploredRooms.push(id);persistData();loadTrialRoom(trialReturn,false);state='playing';saveRun();toast('星刃共鳴：已開啟星脈試煉');last=performance.now();
+}
+function leaveTrialRoom(){
+ const ret=trialReturn||{region:1,x:2940,y:405},lives=hearts;loadLevel(Math.max(0,Math.min(levelTemplates.length-1,ret.region||1)));hearts=lives;resetPlayer(Math.max(0,Math.min(worldW-player.w,ret.x||2940)),ret.y||405);state='playing';updateHud();saveRun();toast('已離開星脈試煉');last=performance.now();
 }
 function openVaultDoor(){
  const d=nearbyLockedDoor;if(!d)return;
@@ -1065,11 +1095,11 @@ function leaveSecretRoom(){
  const ret=secretReturn||{region:0,x:1980,y:405},lives=hearts;loadLevel(Math.max(0,Math.min(2,ret.region||0)));hearts=lives;resetPlayer(Math.max(0,Math.min(worldW-player.w,ret.x||1980)),ret.y||405);state='playing';updateHud();saveRun();toast('已離開星隱密室');last=performance.now();
 }
 function travelToHub(){
- if(sceneMode==='region'||sceneMode==='secret'||sceneMode==='vault')saveRun();worldMapLayer.classList.add('hidden');
+ if(sceneMode==='region'||sceneMode==='secret'||sceneMode==='vault'||sceneMode==='trial')saveRun();worldMapLayer.classList.add('hidden');
  const pos=persistent.run&&persistent.run.hubPosition||{x:105,y:405};loadHub(pos);state='playing';updateHud();saveRun();toast('已返回星燈村');last=performance.now();
 }
 function resetGame(){hearts=3;shieldCharges=maxShieldCharges();persistent.run=null;persistent.vaultRun=null;if(persistent.mainStoryComplete){persistent.unlockedRegions=[0,1,2,3,4];persistent.completedRegions=[0,1,2,3];}else{persistent.unlockedRegions=[0];persistent.completedRegions=[];}totalCoins=0;loadHub();persistData();}
-function updateHud(){if(weaponStat)weaponStat.textContent='⚔ '+getWeapon().name;if(masteryStat){const m=weaponMasteryLevel(),xp=weaponMasteryXp(),next=masteryThreshold(Math.min(5,m+1));masteryStat.textContent='熟練 Lv.'+m+(m<5?' · '+xp+'/'+next+' XP':' · MAX');}if(weaponSkillStat){const w=getWeapon();weaponSkillStat.textContent=weaponSkillCooldown>0?'V '+w.skill.name+' '+weaponSkillCooldown.toFixed(1)+'s':'V '+w.skill.name+'就緒';weaponSkillStat.title=w.skill.detail;}levelStat.textContent=sceneMode==='hub'?'安全據點・星燈村':sceneMode==='secret'?'隱藏區域・星隱密室':sceneMode==='vault'?'隱藏區域・星蝕寶庫':`第 ${levelIndex+1} / ${levelTemplates.length} 區・${currentLevel?currentLevel.name:'星落古道'}`;coinStat.textContent=sceneMode==='hub'?`◆ 持有 ${persistent.totalCrystals} 顆星晶`:`◆ ${coinsGot} / ${coins.length}（持有 ${persistent.totalCrystals}）`;heartStat.textContent='♥ '.repeat(hearts).trim()+(hearts<3?' ♡'.repeat(3-hearts):'')+(unlockedSkills.has('aegis')?' ⛨'+shieldCharges:'');checkpointStat.textContent='✧ '+checkpoints[checkpointIndex].label;dashStat.textContent=player&&player.dashCooldown>0?'✦ 衝刺冷卻':'✦ 衝刺就緒';skillStat.textContent=`✧ 技能 ${unlockedSkills.size} / 3`;skillStat.title=([...unlockedSkills].map(k=>skillNames[k]).join('｜')||'尚未解鎖技能')+'｜技能樹：月弧刀勢 '+(persistent.shopUpgrades.bladeBranch||0)+'、殘影步 '+(persistent.shopUpgrades.windBranch||0)+'、雙重護印 '+(persistent.shopUpgrades.aegisBranch||0)+'｜裝備：'+(persistent.equippedAccessories||[]).map(id=>accessoryCatalog.find(a=>a.id===id)?.name||id).join('、');keyStat.textContent='🗝 鑰匙 '+persistent.keys.length;const treeStat=document.getElementById('treeStat');if(treeStat)treeStat.textContent='✦ 強化 '+['bladeBranch','windBranch','aegisBranch'].filter(k=>persistent.shopUpgrades[k]).length+' / 3　飾品 '+(persistent.equippedAccessories||[]).length+'/2';if(specialStat)specialStat.textContent=specialCooldown>0?'✧ 星弧斬 '+specialCooldown.toFixed(1)+'s':'✧ 星弧斬就緒';if(weaponStat)weaponStat.textContent='⚔ '+getWeapon().name;if(masteryStat){const m=weaponMasteryLevel(),xp=weaponMasteryXp(),next=masteryThreshold(Math.min(5,m+1));masteryStat.textContent='熟練 Lv.'+m+(m<5?' · '+xp+'/'+next+' XP':' · MAX');masteryStat.title='目前武器熟練度，使用武器攻擊敵人或 Boss 累積經驗。';}if(weaponSkillStat){const ws=getWeapon().skill;weaponSkillStat.textContent=weaponSkillCooldown>0?'V '+ws.name+' '+weaponSkillCooldown.toFixed(1)+'s':'V '+ws.name+'就緒';weaponSkillStat.title=ws.detail+'｜Q 可快速切換已擁有武器';}bossHud.classList.toggle('hidden',sceneMode==='hub'||!boss||boss.dead);if(boss){const phaseName=['','第一階段','第二階段','最終階段'][boss.phase||1];bossName.textContent=(boss.name||'守護者')+'・'+phaseName;bossFill.style.width=`${Math.max(0,boss.hp/boss.maxHp*100)}%`;bossFill.style.background=boss.phase>=3?'linear-gradient(90deg,#a94df4,#ec8cff)':boss.phase===2?'linear-gradient(90deg,#d85a5a,#ffc078)':'linear-gradient(90deg,#e85f60,#ffb16c)';}}
+function updateHud(){if(weaponStat)weaponStat.textContent='⚔ '+getWeapon().name;if(masteryStat){const m=weaponMasteryLevel(),xp=weaponMasteryXp(),next=masteryThreshold(Math.min(5,m+1));masteryStat.textContent='熟練 Lv.'+m+(m<5?' · '+xp+'/'+next+' XP':' · MAX');}if(weaponSkillStat){const w=getWeapon();weaponSkillStat.textContent=weaponSkillCooldown>0?'V '+w.skill.name+' '+weaponSkillCooldown.toFixed(1)+'s':'V '+w.skill.name+'就緒';weaponSkillStat.title=w.skill.detail;}levelStat.textContent=sceneMode==='hub'?'安全據點・星燈村':sceneMode==='secret'?'隱藏區域・星隱密室':sceneMode==='vault'?'隱藏區域・星蝕寶庫':sceneMode==='trial'?'隱藏區域・星脈試煉':`第 ${levelIndex+1} / ${levelTemplates.length} 區・${currentLevel?currentLevel.name:'星落古道'}`;coinStat.textContent=sceneMode==='hub'?`◆ 持有 ${persistent.totalCrystals} 顆星晶`:`◆ ${coinsGot} / ${coins.length}（持有 ${persistent.totalCrystals}）`;heartStat.textContent='♥ '.repeat(hearts).trim()+(hearts<3?' ♡'.repeat(3-hearts):'')+(unlockedSkills.has('aegis')?' ⛨'+shieldCharges:'');checkpointStat.textContent='✧ '+checkpoints[checkpointIndex].label;dashStat.textContent=player&&player.dashCooldown>0?'✦ 衝刺冷卻':'✦ 衝刺就緒';skillStat.textContent=`✧ 技能 ${unlockedSkills.size} / 3`;skillStat.title=([...unlockedSkills].map(k=>skillNames[k]).join('｜')||'尚未解鎖技能')+'｜技能樹：月弧刀勢 '+(persistent.shopUpgrades.bladeBranch||0)+'、殘影步 '+(persistent.shopUpgrades.windBranch||0)+'、雙重護印 '+(persistent.shopUpgrades.aegisBranch||0)+'｜裝備：'+(persistent.equippedAccessories||[]).map(id=>accessoryCatalog.find(a=>a.id===id)?.name||id).join('、');keyStat.textContent='🗝 鑰匙 '+persistent.keys.length;const treeStat=document.getElementById('treeStat');if(treeStat)treeStat.textContent='✦ 強化 '+['bladeBranch','windBranch','aegisBranch'].filter(k=>persistent.shopUpgrades[k]).length+' / 3　飾品 '+(persistent.equippedAccessories||[]).length+'/2';if(specialStat)specialStat.textContent=specialCooldown>0?'✧ 星弧斬 '+specialCooldown.toFixed(1)+'s':'✧ 星弧斬就緒';if(weaponStat)weaponStat.textContent='⚔ '+getWeapon().name;if(masteryStat){const m=weaponMasteryLevel(),xp=weaponMasteryXp(),next=masteryThreshold(Math.min(5,m+1));masteryStat.textContent='熟練 Lv.'+m+(m<5?' · '+xp+'/'+next+' XP':' · MAX');masteryStat.title='目前武器熟練度，使用武器攻擊敵人或 Boss 累積經驗。';}if(weaponSkillStat){const ws=getWeapon().skill;weaponSkillStat.textContent=weaponSkillCooldown>0?'V '+ws.name+' '+weaponSkillCooldown.toFixed(1)+'s':'V '+ws.name+'就緒';weaponSkillStat.title=ws.detail+'｜Q 可快速切換已擁有武器';}bossHud.classList.toggle('hidden',sceneMode==='hub'||!boss||boss.dead);if(boss){const phaseName=['','第一階段','第二階段','最終階段'][boss.phase||1];bossName.textContent=(boss.name||'守護者')+'・'+phaseName;bossFill.style.width=`${Math.max(0,boss.hp/boss.maxHp*100)}%`;bossFill.style.background=boss.phase>=3?'linear-gradient(90deg,#a94df4,#ec8cff)':boss.phase===2?'linear-gradient(90deg,#d85a5a,#ffc078)':'linear-gradient(90deg,#e85f60,#ffb16c)';}}
 function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');toastTimer=1.65;}
 function showOverlay(title,text,button){overlayTitle.textContent=title;overlayText.textContent=text;startBtn.textContent=button;continueBtn.classList.toggle('hidden',title!=='星光跳躍'||!persistent.run);overlay.classList.remove('hidden');}
 function hideOverlay(){overlay.classList.add('hidden');}
@@ -1086,6 +1116,7 @@ function continueGame(){
  if(r.scene==='hub')loadHub(r.hubPosition||{x:105,y:405});
  else if(r.scene==='secret'){secretReturn=r.secretReturn||{region:0,x:1980,y:405};loadSecretRoom(secretReturn,true);}
  else if(r.scene==='vault'){vaultReturn=r.vaultReturn||{region:2,x:2440,y:405};loadVaultRoom(vaultReturn,true);}
+ else if(r.scene==='trial'){trialReturn=r.trialReturn||{region:1,x:2940,y:405};loadTrialRoom(trialReturn,true);}
  else{
   loadLevel(idx);const savedRegion=r.regionProgress&&r.regionProgress[idx];
   if(savedRegion){checkpointIndex=Math.max(0,Math.min(checkpoints.length-1,Number(savedRegion.checkpointIndex)||0));if(Array.isArray(savedRegion.coins)){coins.forEach((c,i)=>c.got=!!savedRegion.coins[i]);coinsGot=coins.filter(c=>c.got).length;}if(savedRegion.bossDead&&boss){boss.dead=true;boss.mode='dead';boss.hp=0;}}
@@ -1117,7 +1148,7 @@ for(const k of ['masterVolume','musicVolume','sfxVolume'])settingInputs[k].addEv
 for(const k of ['screenShake','particles','captions'])settingInputs[k].addEventListener('change',updatePrefsFromUI);
 settingInputs.audioEnabled.addEventListener('change',()=>{audioEnabled=settingInputs.audioEnabled.checked;try{localStorage.setItem('starbound-audio',audioEnabled?'on':'off');}catch(e){}audioBtn.textContent=audioEnabled?'♫ 音效開':'♫ 音效關';if(audioEnabled)audioEnsure();});
 document.getElementById('resetBindingsBtn').addEventListener('click',()=>{gamePrefs.bindings={...DEFAULT_PREFS.bindings};listeningAction=null;saveGamePrefs();renderBindings();bindingCaptureHint.textContent='已恢復預設按鍵。';});
-function makeSavePackage(){persistData();return {game:'starbound-steps',format:1,version:'1.8',exportedAt:new Date().toISOString(),save:JSON.parse(JSON.stringify(persistent)),settings:JSON.parse(JSON.stringify(gamePrefs)),audioEnabled};}
+function makeSavePackage(){persistData();return {game:'starbound-steps',format:1,version:'2.0',exportedAt:new Date().toISOString(),save:JSON.parse(JSON.stringify(persistent)),settings:JSON.parse(JSON.stringify(gamePrefs)),audioEnabled};}
 function exportSave(){const pkg=makeSavePackage(),blob=new Blob([JSON.stringify(pkg,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='StarlightLeap_Save_v1.6_'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);saveManageStatus.textContent='存檔已匯出。請妥善保存 JSON 備份檔。';return pkg;}
 function validateImportPackage(pkg){if(!pkg||typeof pkg!=='object')return false;if(pkg.game!=='starbound-steps'||!pkg.save||typeof pkg.save!=='object')return false;const v=pkg.save;if(!Number.isFinite(Number(v.totalCrystals))||Number(v.totalCrystals)<0||!Array.isArray(v.skills)||!Array.isArray(v.unlockedRegions)||!Array.isArray(v.ownedWeapons))return false;if(v.run!==null&&v.run!==undefined&&typeof v.run!=='object')return false;if(pkg.settings!==undefined&&!validatePrefs(pkg.settings))return false;return true;}
 function importSavePackage(pkg){if(!validateImportPackage(pkg))throw new Error('檔案格式不正確，或不是《星光跳躍》的有效存檔。');localStorage.setItem(SAVE_KEY,JSON.stringify(pkg.save));if(pkg.settings&&validatePrefs(pkg.settings))localStorage.setItem(PREFS_KEY,JSON.stringify(pkg.settings));if(typeof pkg.audioEnabled==='boolean')localStorage.setItem('starbound-audio',pkg.audioEnabled?'on':'off');return true;}
@@ -1330,6 +1361,7 @@ function update(dt){elapsed+=dt;
  updateBossProjectiles(dt);if(state!=='playing')return;
  for(const k of worldKeys){if(k.got||persistent.keys.includes(k.id))continue;const box={x:k.x-13,y:k.y-15,w:30,h:30};if(overlap(player,box)){k.got=true;persistent.keys.push(k.id);persistData();updateHud();burst(k.x,k.y,'#ffe09b',22);toast('取得 '+(k.label||'鑰匙')+'！可用來開啟熔光要塞的封印門');saveRun();}}
  for(const c of coins){if(c.got)continue;const box={x:c.x-10,y:c.y-10,w:20,h:20};if(overlap(player,box)){c.got=true;coinsGot++;persistent.totalCrystals+=sceneMode==='region'&&levelIndex===4&&equippedAccessory('tidal_lens')?2:1;if(sceneMode==='region'&&levelIndex===0)addQuestProgress('q_ruins');v13QuestProgress('crystal');burst(c.x,c.y,'#ffe28a',10);audioSfx('coin');updateHud();saveRun();}}
+ if(sceneMode==='region'&&persistent.starSight){for(const c of starCacheLocations){if(c.region!==levelIndex||persistent.collectedStarCaches.includes(c.id))continue;if(overlap(player,{x:c.x-12,y:c.y-12,w:24,h:24})){persistent.collectedStarCaches.push(c.id);persistent.totalCrystals+=25;persistData();burst(c.x,c.y,'#fff0a4',24);toast('取得隱藏星脈：+25 顆星晶');updateHud();saveRun();}}}
  for(const chest of chests){if(!chest.opened&&chest.revealed&&overlap(player,chest)){unlockChest(chest);}}
  for(let i=checkpointIndex+1;i<checkpoints.length;i++){if(player.x+player.w>checkpoints[i].x){checkpointIndex=i;if(maxShieldCharges()>0)shieldCharges=maxShieldCharges();updateHud();toast('檢查點已啟動：'+checkpoints[i].label);burst(checkpoints[i].x+10,420,'#8df0d0',18);audioSfx('checkpoint');saveRun();}}
  if(boss&&!boss.dead&&!boss.optional&&player.x>goal.x-75){player.x=goal.x-75;player.vx=Math.min(0,player.vx);if(goalBlockedNotice<=0){toast('擊敗 '+(boss.name||'區域守護者')+' 才能啟動星門');goalBlockedNotice=1.8;}}
@@ -1339,6 +1371,7 @@ function update(dt){elapsed+=dt;
  }
  if(sceneMode==='secret'&&overlap(player,goal)){leaveSecretRoom();}
  else if(sceneMode==='vault'&&overlap(player,goal)&&(!boss||boss.dead)){leaveVaultRoom();}
+ else if(sceneMode==='trial'&&overlap(player,goal)&&(!boss||boss.dead)){if(!persistent.trialCleared){persistent.trialCleared=true;persistent.starSight=true;persistent.totalCrystals+=80;persistData();burst(goal.x+24,goal.y+48,'#fff0a4',42);toast('試煉完成！永久能力「星脈感知」解鎖，獲得 80 顆星晶');}leaveTrialRoom();}
  else if(sceneMode==='region'&&overlap(player,goal)&&(!boss||boss.dead||boss.optional)){completeLevel();}
  for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=300*dt;p.life-=dt;}particles=particles.filter(p=>p.life>0);
  dashStat.textContent=player.dashCooldown>0?`✦ 衝刺 ${player.dashCooldown.toFixed(1)}s`:'✦ 衝刺就緒';if(specialStat)specialStat.textContent=specialCooldown>0?'✧ 星弧斬 '+specialCooldown.toFixed(1)+'s':'✧ 星弧斬就緒';if(weaponStat)weaponStat.textContent='⚔ '+getWeapon().name;if(masteryStat){const m=weaponMasteryLevel(),xp=weaponMasteryXp(),next=masteryThreshold(Math.min(5,m+1));masteryStat.textContent='熟練 Lv.'+m+(m<5?' · '+xp+'/'+next+' XP':' · MAX');}if(weaponSkillStat)weaponSkillStat.textContent=weaponSkillCooldown>0?'V '+getWeapon().skill.name+' '+weaponSkillCooldown.toFixed(1)+'s':'V '+getWeapon().skill.name+'就緒';for(const d of trainingDummies)if(d.flash>0)d.flash=Math.max(0,d.flash-dt);
@@ -1349,10 +1382,10 @@ function update(dt){elapsed+=dt;
   nearbyNpc=!!nearbyNpcActor||!!nearbyPortal;
  }else if(sceneMode==='region'){
   const npc=npcDefinitions[levelIndex];const candidates=[...(npc?[npc]:[]),...(regionExtraNpcs[levelIndex]||[])];nearbyNpcActor=candidates.filter(n=>Math.abs((player.x+player.w/2)-(n.x+14))<76&&Math.abs((player.y+player.h)-(n.y+22))<70).sort((a,b)=>Math.abs(player.x-a.x)-Math.abs(player.x-b.x))[0]||null;
-  nearbyNpc=!!nearbyNpcActor;nearbyPortal=null;nearbySecretGate=levelIndex===0&&Math.abs((player.x+player.w/2)-2045)<78&&Math.abs((player.y+player.h)-470)<82;nearbyV13Gate=levelIndex===4&&persistent.brokenObjects.includes('tide-hidden-wall')&&Math.abs((player.x+player.w/2)-3310)<88&&Math.abs((player.y+player.h)-470)<90;
+  nearbyNpc=!!nearbyNpcActor;nearbyPortal=null;nearbySecretGate=levelIndex===0&&Math.abs((player.x+player.w/2)-2045)<78&&Math.abs((player.y+player.h)-470)<82;nearbyTrialGate=levelIndex===1&&Math.abs((player.x+player.w/2)-3000)<86&&Math.abs((player.y+player.h)-470)<90;nearbyV13Gate=levelIndex===4&&persistent.brokenObjects.includes('tide-hidden-wall')&&Math.abs((player.x+player.w/2)-3310)<88&&Math.abs((player.y+player.h)-470)<90;
   nearbyLockedDoor=lockedDoors.find(d=>Math.abs((player.x+player.w/2)-(d.x+d.w/2))<78&&Math.abs((player.y+player.h)-(d.y+d.h))<92)||null;
   const room=getRoomAt(levelIndex,player.x+player.w/2);if(room)markRoomVisited(levelIndex,room.id,true);
- }else{nearbyNpcActor=null;nearbyNpc=false;nearbyPortal=null;nearbySecretGate=false;nearbyLockedDoor=null;nearbyV13Gate=false;}
+ }else{nearbyNpcActor=null;nearbyNpc=false;nearbyPortal=null;nearbySecretGate=false;nearbyLockedDoor=null;nearbyV13Gate=false;nearbyTrialGate=false;}
 }
 
 
@@ -1546,8 +1579,11 @@ function drawStoryCaptions(){
 }
 
 function drawMovingPlatform(p){const x=Math.round(p.x-camera);if(x+p.w<0||x>W)return;ctx.save();ctx.shadowColor='#8fe8ed';ctx.shadowBlur=13;ctx.fillStyle='#315c6b';ctx.fillRect(x,p.y,p.w,p.h);ctx.shadowBlur=0;ctx.fillStyle='#a7f4e9';ctx.fillRect(x,p.y,p.w,4);ctx.strokeStyle='#d2ffff';ctx.strokeRect(x+1,p.y+1,p.w-2,p.h-2);ctx.restore();}
-function drawMechanism(){if(sceneMode!=='region'||levelIndex!==0)return;const x=3450-camera,open=persistent.activatedMechanisms.includes('ruins_lift_gate');ctx.save();ctx.shadowColor='#f2d28a';ctx.shadowBlur=14;ctx.fillStyle=open?'#6caa8b':'#b58a4e';ctx.fillRect(x-12,421,24,34);ctx.fillStyle='#f6e5b8';ctx.beginPath();ctx.arc(x,416,9,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#fff0c8';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText(open?'機關已啟動':(Math.abs(player.x+player.w/2-3450)<82?'E 啟動機關':'古代開門機關'),x,400);if(!open){ctx.fillStyle='#7d6044';ctx.fillRect(3660-camera,380,24,90);ctx.strokeStyle='#f1cb86';ctx.strokeRect(3660-camera,380,24,90);}}ctx.restore();}
+function drawMechanism(){if(sceneMode!=='region'||levelIndex!==0)return;const x=3450-camera,open=persistent.activatedMechanisms.includes('ruins_lift_gate');ctx.save();ctx.shadowColor='#f2d28a';ctx.shadowBlur=14;ctx.fillStyle=open?'#6caa8b':'#b58a4e';ctx.fillRect(x-12,421,24,34);ctx.fillStyle='#f6e5b8';ctx.beginPath();ctx.arc(x,416,9,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#fff0c8';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText(open?'機關已啟動':(Math.abs(player.x+player.w/2-3450)<82?'E 啟動機關':'古代開門機關'),x,400);if(!open){ctx.fillStyle='#7d6044';ctx.fillRect(3660-camera,380,24,90);ctx.strokeStyle='#f1cb86';ctx.strokeRect(3660-camera,380,24,90);}ctx.restore();}
 function drawWaterZone(){if(sceneMode!=='region'||levelIndex!==4)return;const x=2880-camera;ctx.save();const g=ctx.createLinearGradient(0,270,0,470);g.addColorStop(0,'#4bd5df30');g.addColorStop(1,'#087cae88');ctx.fillStyle=g;ctx.fillRect(x,270,390,200);ctx.strokeStyle='#a5f5f2aa';ctx.lineWidth=2;ctx.beginPath();for(let px=0;px<=390;px+=8){const py=270+Math.sin(elapsed*2.5+px*.035)*4;if(px===0)ctx.moveTo(x+px,py);else ctx.lineTo(x+px,py);}ctx.stroke();ctx.fillStyle='#e0ffff';ctx.font='bold 12px system-ui';ctx.fillText('潮汐深水區・潮息 '+(persistent.tidalBreath?'已掌握':'探索中'),x+12,293);ctx.restore();}
+function drawTrialGate(){if(sceneMode!=='region'||levelIndex!==1)return;const x=3000-camera,ready=unlockedSkills.has('starblade'),done=persistent.trialCleared;ctx.save();ctx.shadowColor=done?'#9fe9ca':'#b8a4ff';ctx.shadowBlur=18;ctx.strokeStyle=done?'#9fe9ca':'#c6b5ff';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(x,420,20,39,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#a991ff22';ctx.beginPath();ctx.ellipse(x,420,14,32,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f5edff';ctx.textAlign='center';ctx.font='bold 13px system-ui';ctx.fillText(done?'✧':'✦',x,425);if(nearbyTrialGate){rounded(x-90,362,180,20,7,'#10172bed','#cabaff');ctx.fillStyle='#f6eeff';ctx.font='bold 10px system-ui';ctx.fillText(done?'E 重返星脈試煉':ready?'E 進入星脈試煉':'需要星刃能力',x,376);}ctx.restore();}
+const starCacheLocations=[{id:'ruins_star_cache',region:0,x:1465,y:282},{id:'fortress_star_cache',region:2,x:1830,y:277},{id:'tide_star_cache',region:4,x:2660,y:262}];
+function drawStarCaches(){if(sceneMode!=='region'||!persistent.starSight)return;for(const c of starCacheLocations){if(c.region!==levelIndex||persistent.collectedStarCaches.includes(c.id))continue;const x=c.x-camera,y=c.y+Math.sin(elapsed*3+c.x)*4;ctx.save();ctx.shadowColor='#fff0a4';ctx.shadowBlur=17;ctx.fillStyle='#fff0a4';ctx.beginPath();ctx.moveTo(x,y-12);ctx.lineTo(x+5,y-3);ctx.lineTo(x+14,y);ctx.lineTo(x+5,y+4);ctx.lineTo(x,y+13);ctx.lineTo(x-5,y+4);ctx.lineTo(x-14,y);ctx.lineTo(x-5,y-3);ctx.closePath();ctx.fill();ctx.restore();}}
 function drawPlatform(s){const x=Math.round(s.x-camera);if(x+s.w<0||x>W)return;ctx.fillStyle=currentLevel.theme.platform;ctx.fillRect(x,s.y,s.w,s.h);ctx.fillStyle=currentLevel.theme.top;ctx.fillRect(x,s.y,s.w,5);ctx.fillStyle='#172b3b';for(let bx=x+8;bx<x+s.w-8;bx+=34){ctx.fillRect(bx,s.y+17,17,3);ctx.fillRect(bx+12,s.y+37,10,3);}ctx.fillStyle=currentLevel.theme.top;ctx.fillRect(x,s.y,s.w,2);}
 function drawSpikes(sp){let x=sp.x-camera;if(x+sp.w<0||x>W)return;const count=Math.floor(sp.w/19);for(let i=0;i<count;i++){const sx=x+i*(sp.w/count);ctx.beginPath();ctx.moveTo(sx,sp.y+sp.h);ctx.lineTo(sx+sp.w/count/2,sp.y);ctx.lineTo(sx+sp.w/count,sp.y+sp.h);ctx.closePath();ctx.fillStyle='#b7c8ce';ctx.fill();ctx.strokeStyle='#627b86';ctx.stroke();}}
 function drawBreakable(b){if(b.broken)return;const x=Math.round(b.x-camera);if(x+b.w<0||x>W)return;ctx.save();ctx.fillStyle=b.hitFlash>0?'#efffff':b.kind==='secret'?'#31546b':b.kind==='warded'?'#4c3d69':'#765238';ctx.fillRect(x,b.y,b.w,b.h);ctx.strokeStyle=b.kind==='secret'?'#8ec9df':b.kind==='warded'?'#d8b5ff':'#d5a66e';ctx.lineWidth=2;ctx.strokeRect(x+1,b.y+1,b.w-2,b.h-2);if(b.kind==='secret'||b.kind==='warded'){ctx.strokeStyle=b.kind==='warded'?'#e4c9ff':'#b6eaff';ctx.beginPath();ctx.moveTo(x+4,b.y+8);ctx.lineTo(x+12,b.y+18);ctx.lineTo(x+7,b.y+30);ctx.lineTo(x+15,b.y+42);ctx.stroke();ctx.fillStyle='#9beaff';ctx.font='10px sans-serif';ctx.fillText(b.kind==='warded'?'✦':'?',x+6,b.y-5);}else{ctx.strokeStyle='#dca86b';ctx.beginPath();ctx.moveTo(x+4,b.y+5);ctx.lineTo(x+b.w-4,b.y+b.h-5);ctx.moveTo(x+b.w-4,b.y+5);ctx.lineTo(x+4,b.y+b.h-5);ctx.stroke();}ctx.restore();}
@@ -1706,7 +1742,7 @@ function drawCheckpoint(cp,i){const x=cp.x-camera;if(x<-30||x>W+30)return;ctx.fi
 function render(){ctx.save();if(gamePrefs.screenShake&&shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);drawBackground();if(gamePrefs.particles)drawAmbientEffects();
  // atmospheric floor haze
  const haze=ctx.createLinearGradient(0,430,0,540);haze.addColorStop(0,'#8bc6ca10');haze.addColorStop(1,'#07121c88');ctx.fillStyle=haze;ctx.fillRect(0,430,W,110);
- solids.forEach(drawPlatform);movingPlatforms.forEach(drawMovingPlatform);secretPlatforms.filter(p=>p.active).forEach(drawPlatform);breakables.forEach(drawBreakable);chests.forEach(drawChest);lockedDoors.forEach(drawLockedDoor);dashGates.forEach(drawDashGate);worldKeys.forEach(drawKeyPickup);spikes.forEach(drawSpikes);checkpoints.forEach(drawCheckpoint);coins.forEach(drawCoin);enemies.forEach(drawEnemy);drawNPC();drawExtraRegionNPCs();drawHubPortals();drawTrainingYard();drawBoss();drawBossProjectiles();drawBossArenaHazard();drawWaterZone();drawMechanism();if(sceneMode==='region'||sceneMode==='secret'||sceneMode==='vault')drawGoal();drawSecretGate();drawSecretRelic();drawV13HiddenGate();drawPlayer();drawAttackEffect();drawSpecialEffect();drawWeaponSkillEffect();
+ solids.forEach(drawPlatform);movingPlatforms.forEach(drawMovingPlatform);secretPlatforms.filter(p=>p.active).forEach(drawPlatform);breakables.forEach(drawBreakable);chests.forEach(drawChest);lockedDoors.forEach(drawLockedDoor);dashGates.forEach(drawDashGate);worldKeys.forEach(drawKeyPickup);spikes.forEach(drawSpikes);checkpoints.forEach(drawCheckpoint);coins.forEach(drawCoin);enemies.forEach(drawEnemy);drawNPC();drawExtraRegionNPCs();drawHubPortals();drawTrainingYard();drawBoss();drawBossProjectiles();drawBossArenaHazard();drawWaterZone();drawMechanism();if(sceneMode==='region'||sceneMode==='secret'||sceneMode==='vault'||sceneMode==='trial')drawGoal();drawSecretGate();drawTrialGate();drawStarCaches();drawSecretRelic();drawV13HiddenGate();drawPlayer();drawAttackEffect();drawSpecialEffect();drawWeaponSkillEffect();
  if(gamePrefs.particles){for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.fillRect(p.x-camera,p.y,p.size,p.size);}}ctx.globalAlpha=1;
  // area labels
  ctx.fillStyle='#e5f5ffb8';ctx.font='700 13px system-ui';ctx.letterSpacing='2px';const zones=currentLevel.zones;for(const z of zones){const zx=z.x-camera;if(zx>-160&&zx<W+30)ctx.fillText(z.t,zx,82);}for(const c of chests){if(c.revealed&&!c.opened){ctx.fillStyle='#ffe5a8';ctx.font='700 11px system-ui';ctx.fillText('隱藏密室',c.x-camera-12,c.y-12);}}if(gamePrefs.captions)drawStoryCaptions();ctx.restore();}
