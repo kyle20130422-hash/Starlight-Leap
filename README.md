@@ -62,6 +62,11 @@ Pages 使用 `main` 分支的 `/(root)` 目錄部署。修改根目錄檔案並�
 
 ## 目前版本
 
-**v1.8 — Expanded Exploration & Combat AI**
+**v1.9 — Dynamic Exploration & Tidal Swimming**
+
+- Added moving lift platforms in the fortress and tide regions.
+- Added a persistent ancient switch that opens a sealed route in the ruins.
+- Added a submerged exploration zone with buoyancy-based swimming and the permanent Tide Breath ability.
+- Kept the existing v1.6 local save key; new progress fields are initialized safely for existing saves.
 
 版本歷史請參閱 [CHANGELOG.md](CHANGELOG.md)。
