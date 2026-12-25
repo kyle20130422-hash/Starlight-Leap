@@ -51,11 +51,11 @@ jobs:
           if (!html.includes('id="fullscreenBtn"')) {
             throw new Error('Fullscreen control is missing from index.html');
           }
-          for (const feature of ['v18RouteData', 'damageEnemy', 'updateBossArenaHazard', 'drawBossArenaHazard', 'v18ExtraQuests']) {
+          for (const feature of ['v18RouteData', 'damageEnemy', 'updateBossArenaHazard', 'drawBossArenaHazard', 'v18ExtraQuests', 'drawMovingPlatform', 'drawWaterZone', 'drawMechanism', 'furnace_lift_a', 'tide_lift_a', 'activatedMechanisms', 'tidalBreath']) {
             if (!html.includes(feature)) throw new Error('Missing v1.8 feature: ' + feature);
           }
-          if (!worker.includes('starlight-leap-v1.8')) {
+          if (!worker.includes('starlight-leap-v1.9')) {
             throw new Error('Service worker cache version is not v1.8');
           }
-          console.log('Starlight Leap v1.8 browser build validated.');
+          console.log('Starlight Leap v1.9 browser build validated.');
           NODE
