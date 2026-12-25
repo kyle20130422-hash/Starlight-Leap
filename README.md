@@ -62,7 +62,12 @@ Pages 使用 `main` 分支的 `/(root)` 目錄部署。修改根目錄檔案並�
 
 ## 目前版本
 
-**v2.1 — Ability-Gated Branch Routes**
+**v2.2 — Traversal Currents & Windroot Secrets**
+
+- Added a Windstep-powered updraft in the Forest region; it lifts the player toward an optional upper route.
+- Added the Windroot Seal wall, which can only be broken after learning Windstep; opening it reveals a platform and a one-time 65-crystal cache.
+- Extended the Tide Breath swimming volume into the deeper channel and added a rightward/upward current that helps reach the upper Star Vein route.
+- Kept the existing local save key; the new wall uses the existing persistent broken-object and chest records.
 
 - Added four ability seals across the ruins, forest, fortress, and tide regions.
 - Each seal requires Starblade, Windstep, or Tide Breath and opens an optional, traversable platform route.

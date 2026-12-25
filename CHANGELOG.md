@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.2 — Traversal Currents & Windroot Secrets
+
+- Added a Windstep-powered updraft in the Forest region to reach a new elevated route.
+- Added a Windroot Seal breakable wall that requires Windstep; breaking it activates a platform and reveals a one-time cache worth 65 crystals.
+- Extended the Tide Breath water volume into a deeper channel and added a current that pushes the player upward and toward the Star Vein route.
+- Reused existing persistent broken-object and chest records; no save reset or new save key is required.
+
+
 ## v2.1 — Ability-Gated Branch Routes
 
 - Added four optional ability seals in the ruins, forest, fortress, and tide regions.
