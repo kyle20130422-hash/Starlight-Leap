@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.9 — Dynamic Exploration & Tidal Swimming
+
+- Added moving lift platforms to the fortress and Star Tide Archipelago, with player carry and collision support.
+- Added a persistent ancient switch and sealed gate in the ruins; activating the switch opens a new route.
+- Added a submerged exploration zone with buoyancy-based swimming and the permanently saved Tide Breath ability.
+- Preserved the existing local save key and safely initializes the new progression fields for older saves.
+
+
 ## v1.8 — Expanded Exploration & Combat AI
 
 - Added five new traversable side-route rooms and elevated platform routes across all regions.
