@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'starlight-leap-v1.8';
+const CACHE_NAME = 'starlight-leap-v1.9';
 const APP_SHELL = [
   './',
   './index.html',
