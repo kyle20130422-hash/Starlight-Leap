@@ -62,6 +62,6 @@ Pages 使用 `main` 分支的 `/(root)` 目錄部署。修改根目錄檔案並�
 
 ## 目前版本
 
-**v1.7 — Browser Experience & Offline Cache**
+**v1.8 — Expanded Exploration & Combat AI**
 
 版本歷史請參閱 [CHANGELOG.md](CHANGELOG.md)。
