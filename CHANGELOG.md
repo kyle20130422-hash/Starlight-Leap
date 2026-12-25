@@ -1,12 +1,19 @@
 # Changelog
 
+## v1.7 — Browser Experience & Offline Cache
+
+- Added a web app manifest and browser installation prompt where supported.
+- Added a versioned service worker cache for offline reopening after the first successful visit.
+- Added online/offline runtime status.
+- Added fullscreen toggle for desktop and mobile browsers.
+- Kept the existing v1.6 save keys to preserve current progress.
+
 ## v1.6 — Browser Release Preparation
 
 - Added gamepad input support.
 - Added configurable keyboard and mouse bindings.
 - Added audio, visual-effects, screen-shake, and subtitle preferences.
 - Added JSON save export and import.
-- Kept the game as a self-contained browser HTML page.
 
 ## v1.5 — Weapon Progression
 
