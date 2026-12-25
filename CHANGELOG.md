@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.8 — Expanded Exploration & Combat AI
+
+- Added five new traversable side-route rooms and elevated platform routes across all regions.
+- Added extra Star Crystal pickups and persistent regional exploration records.
+- Added hunter enemies that pursue and lunge, guard enemies that block frontal attacks, and skirmishers that evade active attacks.
+- Added boss-arena environmental hazards with visible warnings and region-specific patterns.
+- Added four new multi-stage side quest lines and generalized regional quest progress.
+- Kept the existing v1.6 local save key so current browser progress is retained; JSON exports now identify as v1.8.
+
 ## v1.7 — Browser Experience & Offline Cache
 
 - Added a web app manifest and browser installation prompt where supported.
