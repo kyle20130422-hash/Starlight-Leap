@@ -49,7 +49,8 @@ GitHub Pages 網址：
 - `index.html`：完整遊戲本體，包含 CSS、JavaScript、Canvas 與內嵌角色素材。
 - `manifest.webmanifest`：瀏覽器應用程式資訊。
 - `sw.js`：GitHub Pages 離線快取。
-- `icon.svg`：網頁應用程式圖示。
+- `icon-192.png`、`icon-512.png`：瀏覽器安裝圖示。
+- `icon.svg`：可縮放的向量圖示。
 - `README.md`：專案說明。
 - `CHANGELOG.md`：版本紀錄。
 
