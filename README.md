@@ -8,7 +8,7 @@ GitHub Pages 網址：
 
 **https://kyle20130422-hash.github.io/Starlight-Leap/**
 
-遊戲入口為根目錄的 `index.html)。
+遊戲入口為根目錄的 `index.html`。
 
 ## 瀏覽器與離線遊玩
 
