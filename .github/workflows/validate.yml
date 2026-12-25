@@ -27,9 +27,9 @@ jobs:
           const vm = require('node:vm');
 
           const html = fs.readFileSync('index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+          const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
           if (scripts.length !== 1) {
-            throw new Error(`Expected one embedded game script, found ${scripts.length}`);
+            throw new Error(\`Expected one embedded game script, found \${scripts.length}\`);
           }
           new vm.Script(scripts[0][1], { filename: 'index.html inline script' });
 
@@ -38,11 +38,11 @@ jobs:
 
           const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
           for (const key of ['name', 'short_name', 'start_url', 'scope', 'display', 'icons']) {
-            if (!manifest[key]) throw new Error(`Manifest is missing ${key}`);
+            if (!manifest[key]) throw new Error(\`Manifest is missing \${key}\`);
           }
           for (const asset of ['./index.html', './manifest.webmanifest', './icon.svg']) {
-            if (!fs.existsSync(asset.replace(/^\\.\\//, ''))) {
-              throw new Error(`Missing app shell asset: ${asset}`);
+            if (!fs.existsSync(asset.replace(/^\.\//, ''))) {
+              throw new Error(\`Missing app shell asset: \${asset}\`);
             }
           }
           if (!html.includes('navigator.serviceWorker.register')) {
