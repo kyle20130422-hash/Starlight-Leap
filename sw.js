@@ -1,7 +1,14 @@
 'use strict';
 
 const CACHE_NAME = 'starlight-leap-v1.7';
-const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+const APP_SHELL = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icon.svg',
+  './icon-192.png',
+  './icon-512.png'
+];
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
