@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "Starlight Leap｜星光跳躍",
+  "short_name": "Starlight Leap",
+  "description": "可直接在瀏覽器遊玩的 2D 平台動作與探索遊戲。",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0b1220",
+  "theme_color": "#101827",
+  "categories": ["games", "entertainment"],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
