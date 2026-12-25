@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#101827">
+<link rel="manifest" href="./manifest.webmanifest">
 <meta name="description" content="Starlight Leap（星光跳躍）是一款可直接在瀏覽器遊玩的 2D 平台動作與探索遊戲。">
 <title>Starlight Leap｜星光跳躍</title>
 <style>
@@ -48,6 +49,12 @@
   @media (max-height:420px){.touchbtn{width:48px;height:48px}.touchjump{width:60px;height:60px}.panel{padding:16px 22px}.controls{margin:10px 0}}
   @media (max-width:380px){#touch{padding:0 8px}.touchgroup{gap:6px}.touchbtn{width:48px;height:48px;font-size:19px}.touchbtn[data-key="dash"]{width:44px;font-size:11px}.touchbtn[data-key="interact"]{width:48px;font-size:11px}.touchattack{width:50px;height:50px;font-size:12px}.touchjump{width:62px;height:62px;font-size:13px}}
 
+  .runtimeStatus{position:absolute;left:16px;top:43px;z-index:3;pointer-events:none}
+  .runtimeStatus.offline{border-color:#efc17c88;background:#362a18e8;color:#ffe1af}
+  .fullscreenbtn{right:328px;top:58px;z-index:3}
+  #app:fullscreen{width:min(100vw,calc(100vh * 16 / 9));max-height:100vh;border-radius:0}
+  @media(max-width:640px){.fullscreenbtn{right:9px;top:141px}.runtimeStatus{left:9px;top:33px;font-size:10px;padding:4px 7px}}
+  @media(max-width:380px){.runtimeStatus{top:31px;font-size:9px}}
   .hidden{display:none!important}
   .mapbtn{right:94px;top:58px;z-index:3}
   .audiobtn{right:172px;top:58px;z-index:3}
@@ -133,7 +140,7 @@
 <div id="app">
   <canvas id="game" width="960" height="540" aria-label="星光跳躍遊戲畫面"></canvas>
   <div class="topbar">
-    <div class="brand">✦ 星光跳躍 <span style="font-weight:500;color:#9db8d5">/ STARLIGHT LEAP v1.6</span></div>
+    <div class="brand">✦ 星光跳躍 <span style="font-weight:500;color:#9db8d5">/ STARLIGHT LEAP v1.7</span></div>
     <div class="stats">
       <div class="stat" id="levelStat">第 1 關</div>
       <div class="stat" id="coinStat">◆ 0 / 14</div>
@@ -150,6 +157,8 @@
     </div>
   </div>
   <button class="smallbtn" id="pauseBtn">Ⅱ 暫停</button>
+  <button class="smallbtn fullscreenbtn" id="fullscreenBtn">⛶ 全螢幕</button>
+  <div id="runtimeStatus" class="connectionPill runtimeStatus">瀏覽器遊玩</div>
   <button class="smallbtn audiobtn" id="audioBtn" aria-label="切換音效">♫ 音效開</button>
   <button class="smallbtn settingsbtn" id="settingsBtn" aria-label="遊戲設定">⚙ 設定</button>
   <div id="bossHud" class="hidden"><div id="bossName">熔光守衛</div><div id="bossTrack"><div id="bossFill"></div></div></div>
@@ -192,6 +201,7 @@
       </div>
       <button class="primary" id="startBtn">開始新冒險</button>
       <button class="secondary hidden" id="continueBtn">繼續上次冒險</button>
+      <button class="secondary hidden" id="installBtn">安裝到裝置</button>
     </div>
   </div>
 
@@ -261,6 +271,7 @@ let worldW=3300;
 const levelStat=document.getElementById('levelStat'),coinStat=document.getElementById('coinStat'),heartStat=document.getElementById('heartStat'),checkpointStat=document.getElementById('checkpointStat'),dashStat=document.getElementById('dashStat'),skillStat=document.getElementById('skillStat');
 const overlay=document.getElementById('overlay'),overlayTitle=document.getElementById('overlayTitle'),overlayText=document.getElementById('overlayText'),startBtn=document.getElementById('startBtn'),continueBtn=document.getElementById('continueBtn'),toastEl=document.getElementById('toast');
 const pauseBtn=document.getElementById('pauseBtn'),audioBtn=document.getElementById('audioBtn');
+const fullscreenBtn=document.getElementById('fullscreenBtn'),runtimeStatus=document.getElementById('runtimeStatus'),installBtn=document.getElementById('installBtn');
 const settingsBtn=document.getElementById('settingsBtn'),settingsLayer=document.getElementById('settingsLayer'),settingsCloseBtn=document.getElementById('settingsCloseBtn');
 const bindingGrid=document.getElementById('bindingGrid'),bindingCaptureHint=document.getElementById('bindingCaptureHint'),gamepadStatus=document.getElementById('gamepadStatus'),saveManageStatus=document.getElementById('saveManageStatus');
 const settingInputs={masterVolume:document.getElementById('masterVolume'),musicVolume:document.getElementById('musicVolume'),sfxVolume:document.getElementById('sfxVolume'),audioEnabled:document.getElementById('audioEnabledSetting'),screenShake:document.getElementById('shakeSetting'),particles:document.getElementById('particlesSetting'),captions:document.getElementById('captionsSetting')};
@@ -1569,7 +1580,21 @@ function render(){ctx.save();if(gamePrefs.screenShake&&shake>0)ctx.translate((Ma
  // area labels
  ctx.fillStyle='#e5f5ffb8';ctx.font='700 13px system-ui';ctx.letterSpacing='2px';const zones=currentLevel.zones;for(const z of zones){const zx=z.x-camera;if(zx>-160&&zx<W+30)ctx.fillText(z.t,zx,82);}for(const c of chests){if(c.revealed&&!c.opened){ctx.fillStyle='#ffe5a8';ctx.font='700 11px system-ui';ctx.fillText('隱藏密室',c.x-camera-12,c.y-12);}}if(gamePrefs.captions)drawStoryCaptions();ctx.restore();}
 function loop(ts){const dt=Math.min(.033,(ts-last)/1000||0);last=ts;pollGamepad();if(state==='playing'||state==='dying')update(dt);render();requestAnimationFrame(loop);}
-// 進入 v1.6 時將舊版本資料遷移到新的存檔鍵，保留舊檔供備份。
+// v1.7：GitHub Pages 離線快取、安裝提示與全螢幕操作。
+let deferredInstallPrompt=null;
+function refreshRuntimeStatus(){const offline=!navigator.onLine,controlled=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);runtimeStatus.textContent=offline?'離線遊玩':controlled?'離線快取就緒':'線上遊玩';runtimeStatus.classList.toggle('offline',offline);}
+window.addEventListener('online',refreshRuntimeStatus);window.addEventListener('offline',refreshRuntimeStatus);
+if(navigator.serviceWorker){navigator.serviceWorker.addEventListener('controllerchange',refreshRuntimeStatus);}
+refreshRuntimeStatus();
+function syncFullscreenButton(){const active=!!(document.fullscreenElement||document.webkitFullscreenElement);fullscreenBtn.textContent=active?'⤢ 離開全螢幕':'⛶ 全螢幕';}
+fullscreenBtn.addEventListener('click',async()=>{const root=document.getElementById('app');try{if(document.fullscreenElement||document.webkitFullscreenElement){if(document.exitFullscreen)await document.exitFullscreen();else if(document.webkitExitFullscreen)document.webkitExitFullscreen();}else if(root.requestFullscreen)await root.requestFullscreen();else if(root.webkitRequestFullscreen)root.webkitRequestFullscreen();else toast('目前瀏覽器不支援全螢幕');}catch(e){toast('無法進入全螢幕，請檢查瀏覽器權限');}});
+document.addEventListener('fullscreenchange',syncFullscreenButton);document.addEventListener('webkitfullscreenchange',syncFullscreenButton);
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;installBtn.classList.remove('hidden');});
+installBtn.addEventListener('click',async()=>{if(!deferredInstallPrompt)return;deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;installBtn.classList.add('hidden');toast(choice&&choice.outcome==='accepted'?'已開始安裝 Starlight Leap':'已取消安裝');});
+window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;installBtn.classList.add('hidden');toast('Starlight Leap 已加入裝置');});
+if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(()=>refreshRuntimeStatus()).catch(e=>console.warn('離線快取註冊失敗',e));});}
+
+// 進入 v1.7 時沿用現有 v1.6 存檔鍵，避免更新後失去既有進度。
 persistData();
 requestAnimationFrame(loop);
 })();
