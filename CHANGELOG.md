@@ -1,0 +1,45 @@
+# Changelog
+
+## v1.6 — Browser Release Preparation
+
+- Added gamepad input support.
+- Added configurable keyboard and mouse bindings.
+- Added audio, visual-effects, screen-shake, and subtitle preferences.
+- Added JSON save export and import.
+- Kept the game as a self-contained browser HTML page.
+
+## v1.5 — Weapon Progression
+
+- Added weapon proficiency and weapon upgrades.
+- Added the Polearm and Starfall Staff weapon styles.
+- Added quick weapon switching and chained-attack bonus.
+
+## v1.4 — Weapon Styles
+
+- Added Star-Pattern Katana, Heavy Blade, and Twin Blades.
+- Added weapon-specific techniques and a training area.
+
+## v1.3 — Star Tide Archipelago
+
+- Added the fifth region, Star Tide Archipelago.
+- Added new enemies, multi-stage NPC quests, an optional hidden boss, equipment, and accessories.
+
+## v1.2 — Presentation Improvements
+
+- Improved hero and boss animation states.
+- Added regional ambient effects and story introduction sequences.
+
+## v1.1 — Boss Battle Improvements
+
+- Added boss phases and dedicated attack patterns.
+- Added Star Arc and combat sound effects.
+
+## v1.0 — First Major Release
+
+- Added the four-region main story, guardian boss encounters, skill trees, and ending.
+- Added post-clear exploration.
+
+## v0.x — Exploration Foundations
+
+- Added the Star Lantern Village hub, NPCs, quests, shops, world map, room discovery, hidden rooms, checkpoints, and save progression.
+- Added the core movement, combat, enemy, boss, and ability systems.
