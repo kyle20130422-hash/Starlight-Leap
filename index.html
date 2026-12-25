@@ -140,7 +140,7 @@
 <div id="app">
   <canvas id="game" width="960" height="540" aria-label="星光跳躍遊戲畫面"></canvas>
   <div class="topbar">
-    <div class="brand">✦ 星光跳躍 <span style="font-weight:500;color:#9db8d5">/ STARLIGHT LEAP v1.7</span></div>
+    <div class="brand">✦ 星光跳躍 <span style="font-weight:500;color:#9db8d5">/ STARLIGHT LEAP v1.8</span></div>
     <div class="stats">
       <div class="stat" id="levelStat">第 1 關</div>
       <div class="stat" id="coinStat">◆ 0 / 14</div>
@@ -439,7 +439,7 @@ let enemies=[
 ];
 let player,coinsGot=0,totalCoins=0,hearts=3,checkpointIndex=0,invuln=0,shake=0,particles=[];
 let boss=null,attackTimer=0,attackCooldown=0,attackTargets=new Set(),dashHitTargets=new Set(),goalBlockedNotice=0;
-let bossProjectiles=[],specialTimer=0,specialCooldown=0,specialTargets=new Set(),playerHurtTimer=0;
+let bossProjectiles=[],specialTimer=0,specialCooldown=0,specialTargets=new Set(),playerHurtTimer=0,bossArenaHazard=null;
 let weaponSkillTimer=0,weaponSkillCooldown=0,weaponSkillNextHit=0,weaponSkillHitsLeft=0,weaponSkillTargets=new Set(),weaponComboStep=0,weaponComboWindow=0;
 let weaponChainWindow=0,weaponChainBoost=0;
 let levelIndex=0,currentLevel=null;
@@ -580,6 +580,35 @@ roomLayouts.push([
  {id:'tide_harbor',name:'沉星港灣',start:2860,end:4400,travelX:2910,markers:['✧ 星晶','♛ 隱藏 Boss','星門']}
 ]);
 
+// v1.8：把既有長路線切出可實際抵達的支線房間，並在場景中加入高低差平台與額外星晶。
+roomLayouts[0][0].end=700;
+roomLayouts[0].splice(1,0,{id:'ruins_lower_gallery',name:'斷壁下層迴廊',start:700,end:1060,travelX:755,markers:['✧ 星晶','斷橋上層路線']});
+roomLayouts[1][0].end=620;
+roomLayouts[1].splice(1,0,{id:'forest_moonwell',name:'月井根穴',start:620,end:1020,travelX:675,markers:['✧ 星晶','樹根高台']});
+roomLayouts[2][1].end=1560;
+roomLayouts[2].splice(2,0,{id:'fortress_furnace_lift',name:'熔爐升降廊',start:1560,end:2100,travelX:1640,markers:['✧ 星晶','熔岩風口']});
+roomLayouts[3][1].end=1210;
+roomLayouts[3].splice(2,0,{id:'core_shardfield',name:'碎星回廊',start:1210,end:1550,travelX:1260,markers:['✧ 星晶','裂隙平台']});
+roomLayouts[4][2].end=2380;
+roomLayouts[4].splice(3,0,{id:'tide_sunken_causeway',name:'沉潮石道',start:2380,end:2860,travelX:2430,markers:['✧ 星晶','潮汐高台']});
+
+const v18RouteData=[
+ {solids:[{x:710,y:370,w:142,h:18},{x:875,y:310,w:138,h:18},{x:1020,y:360,w:112,h:18}],coins:[[760,330],[925,270],[1062,320]],enemies:[{x:2440,y:438,w:30,h:32,min:2385,max:2640,dir:1,speed:92,dead:false,phase:12,type:'hunter',ai:'hunter',hp:2},{x:2960,y:438,w:34,h:34,min:2890,max:3160,dir:-1,speed:64,dead:false,phase:13,type:'armored',ai:'guard',hp:4}]},
+ {solids:[{x:625,y:365,w:135,h:18},{x:785,y:305,w:135,h:18},{x:940,y:360,w:115,h:18}],coins:[[675,325],[835,265],[980,320]],enemies:[{x:1880,y:438,w:30,h:32,min:1810,max:2070,dir:1,speed:108,dead:false,phase:14,type:'runner',ai:'skirmisher',hp:2},{x:2450,y:438,w:34,h:34,min:2380,max:2700,dir:-1,speed:72,dead:false,phase:15,type:'armored',ai:'guard',hp:4}]},
+ {solids:[{x:1545,y:365,w:140,h:18},{x:1710,y:300,w:135,h:18},{x:1870,y:355,w:135,h:18}],coins:[[1600,325],[1765,260],[1920,315]],enemies:[{x:2460,y:438,w:30,h:32,min:2390,max:2550,dir:1,speed:120,dead:false,phase:16,type:'runner',ai:'skirmisher',hp:2},{x:2880,y:438,w:30,h:32,min:2780,max:3090,dir:-1,speed:112,dead:false,phase:17,type:'hunter',ai:'hunter',hp:3}]},
+ {solids:[{x:1180,y:365,w:135,h:18},{x:1340,y:300,w:135,h:18},{x:1495,y:355,w:110,h:18}],coins:[[1230,325],[1395,260],[1540,315]],enemies:[{x:1710,y:438,w:30,h:32,min:1640,max:1960,dir:1,speed:118,dead:false,phase:18,type:'runner',ai:'hunter',hp:2},{x:2290,y:438,w:34,h:34,min:2180,max:2500,dir:-1,speed:72,dead:false,phase:19,type:'armored',ai:'guard',hp:4}]},
+ {solids:[{x:2390,y:365,w:140,h:18},{x:2555,y:305,w:140,h:18},{x:2715,y:360,w:140,h:18}],coins:[[2445,325],[2610,265],[2770,320]],enemies:[{x:3670,y:438,w:30,h:32,min:3590,max:3860,dir:1,speed:125,dead:false,phase:20,type:'tideStalker',ai:'hunter',hp:3},{x:4080,y:438,w:34,h:34,min:3980,max:4280,dir:-1,speed:74,dead:false,phase:21,type:'shellback',ai:'guard',hp:5}]}
+];
+v18RouteData.forEach((route,i)=>{
+ const level=levelTemplates[i];level.solids.push(...route.solids);level.coinPositions.push(...route.coins);level.enemies.push(...route.enemies);
+});
+const v18ExtraQuests=[
+ {id:'lower_archive_keeper',x:2510,y:426,name:'遺跡拓印師・朔',role:'下層迴廊委託',greeting:'古門下方的石刻還沒被記錄。幫我收集散落星晶，再清除守在回廊的生物。',quest:{id:'q_lower_archive',stages:[{title:'拓印星刻',description:'在星落古道收集 2 顆星晶。',target:2,reward:30,unit:'顆星晶',event:'crystal'},{title:'清理下層迴廊',description:'在星落古道擊敗 2 隻敵人。',target:2,reward:42,unit:'隻敵人',event:'enemy'}]}},
+ {id:'moonwell_medic',x:1925,y:426,name:'根穴藥師・苔',role:'月井根穴委託',greeting:'月井的泉水被怪物攪渾了。先收集星晶穩定泉眼，再用星弧斬清除殘留的裂隙。',quest:{id:'q_moonwell',stages:[{title:'穩定月井',description:'在翠葉秘境收集 3 顆星晶。',target:3,reward:32,unit:'顆星晶',event:'crystal'},{title:'清除裂隙',description:'施展 2 次星弧斬。',target:2,reward:46,unit:'次星弧斬',event:'special'}]}},
+ {id:'furnace_surveyor',x:2265,y:426,name:'熔爐測量員・炭',role:'升降廊委託',greeting:'熔爐升降廊的壓力不穩。幫我回收星晶，最後擊敗守在熔核前的熔光守衛。',quest:{id:'q_furnace_survey',stages:[{title:'校準熔爐刻度',description:'在熔光要塞收集 3 顆星晶。',target:3,reward:36,unit:'顆星晶',event:'crystal'},{title:'穩定熔核',description:'擊敗熔光守衛。',target:1,reward:60,unit:'名守衛',event:'boss'}]}},
+ {id:'rift_scribe',x:1785,y:426,name:'裂隙抄錄者・微',role:'碎星回廊委託',greeting:'碎星回廊不斷重播戰鬥殘影。請清除敵人，並對混沌之核施展星弧斬打斷它的能量流。',quest:{id:'q_rift_scribe',stages:[{title:'清理殘影',description:'在星光核心擊敗 3 隻敵人。',target:3,reward:40,unit:'隻敵人',event:'enemy'},{title:'打斷核心回響',description:'擊敗混沌之核。',target:1,reward:70,unit:'名守護者',event:'boss'}]}}
+];
+
 const hubTemplate={
  name:'星燈村',worldW:2300,startX:105,startY:405,
  solids:[
@@ -644,6 +673,16 @@ const weaponCatalog=[
  {id:'spear',name:'破浪長槍',cost:155,style:'長距離突刺型',detail:'直線攻擊距離最長，適合安全牽制；連段末擊會向前突進。',damage:2,range:112,height:30,cooldown:.39,duration:.19,comboMax:3,color:'#9de7ee',skill:{name:'貫星突擊',detail:'蓄力後向前穿刺極遠距離，對單體目標造成重傷。',cooldown:6.8,duration:.42,hits:1,interval:.1,range:270,height:46,damage:6,color:'#8ff4ff'}},
  {id:'staff',name:'星隕法杖',cost:180,style:'遠程術法型',detail:'普通攻擊發射短距離星彈，適合保持距離，但近身傷害較低。',damage:1,range:166,height:40,cooldown:.47,duration:.2,comboMax:3,color:'#c9b0ff',skill:{name:'流星星彈',detail:'連續發射四枚追蹤感較弱的星彈，覆蓋中遠距離。',cooldown:7.0,duration:.68,hits:4,interval:.15,range:250,height:60,damage:2,color:'#d7bdff'}}
 ];
+function damageEnemy(e,amount,source='basic'){
+ if(!e||e.dead)return 0;
+ let dealt=Math.max(0,Number(amount)||0);
+ const playerInFront=e.dir===(player.x+player.w/2<e.x+e.w/2?-1:1);
+ if(e.ai==='guard'&&e.guardTimer>0&&playerInFront&&!['special','weaponSkill','stomp'].includes(source)&&getWeapon().id!=='heavy'){
+  dealt=Math.max(1,Math.round(dealt*.28));e.blockFlash=.2;
+  if(elapsed-(e.lastBlockToast||0)>2.4){e.lastBlockToast=elapsed;toast('古紋守衛格擋了大部分傷害！可用重刃或武技破防');}
+ }else if(e.ai==='guard'&&e.guardTimer>0){e.guardTimer=0;e.staggerTimer=.38;e.blockFlash=.3;}
+ e.hp=Math.max(0,e.hp-dealt);return dealt;
+}
 function getWeapon(){return weaponCatalog.find(w=>w.id===persistent.equippedWeapon)||weaponCatalog[0];}
 function weaponUpgradeLevel(id=getWeapon().id){return Math.max(0,Math.min(3,Number(persistent.weaponUpgradeLevels?.[id])||0));}
 function weaponLevel(id=getWeapon().id){return 1+weaponUpgradeLevel(id);}
@@ -728,6 +767,10 @@ const regionExtraNpcs={4:[{id:'wreck_watch',x:2250,y:426,name:'沉船守夜人�
  {title:'清除裂隙回音',description:'在星潮群島施展 3 次星弧斬。',target:3,reward:42,unit:'次星弧斬',event:'special'},
  {title:'守夜人的最後請託',description:'擊敗沉星港灣的隱藏 Boss。',target:1,reward:85,unit:'名守門者',event:'boss'}
 ]}}]};
+regionExtraNpcs[0]=[v18ExtraQuests[0]];
+regionExtraNpcs[1]=[v18ExtraQuests[1]];
+regionExtraNpcs[2]=[v18ExtraQuests[2]];
+regionExtraNpcs[3]=[v18ExtraQuests[3]];
 function resolveQuestInfo(npc){
  if(!npc||!npc.quest)return null;const base=npc.quest;
  if(Array.isArray(base.stages)){
@@ -739,9 +782,9 @@ function resolveQuestInfo(npc){
  return {npc,q:base,progress,claimed,done:progress>=base.target};
 }
 function v13QuestProgress(event,amount=1){
- if(sceneMode!=='region'||levelIndex!==4)return;let changed=false;
- const actors=[npcDefinitions[4],...(regionExtraNpcs[4]||[])];
- for(const npc of actors){const quest=npc.quest,idx=Math.max(0,Number(persistent.multiQuestStage[quest.id])||0);if(idx>=quest.stages.length)continue;const stage=quest.stages[idx];if(stage.event!==event)continue;const key=quest.id+'_s'+idx;const current=Number(persistent.questProgress[key])||0;const next=Math.min(stage.target,current+amount);if(next!==current){persistent.questProgress[key]=next;changed=true;}}
+ if(sceneMode!=='region')return;let changed=false;
+ const actors=[npcDefinitions[levelIndex],...(regionExtraNpcs[levelIndex]||[])].filter(Boolean);
+ for(const npc of actors){const quest=npc.quest;if(!Array.isArray(quest?.stages))continue;const idx=Math.max(0,Number(persistent.multiQuestStage[quest.id])||0);if(idx>=quest.stages.length)continue;const stage=quest.stages[idx];if(stage.event!==event)continue;const key=quest.id+'_s'+idx;const current=Number(persistent.questProgress[key])||0;const next=Math.min(stage.target,current+amount);if(next!==current){persistent.questProgress[key]=next;changed=true;}}
  if(changed){persistData();if(activeNpc&&actors.includes(activeNpc))updateNpcDialog();}
 }
 
@@ -976,8 +1019,8 @@ function loadLevel(index){
  worldKeys=(feature.keys||[]).map(v=>({...v,got:persistent.keys.includes(v.id)}));lockedDoors=(feature.doors||[]).map(v=>({...v,unlocked:persistent.unlockedDoors.includes(v.id)}));dashGates=(feature.dashGates||[]).map(v=>({...v}));nearbyLockedDoor=null;
  chests=feature.chests.map(v=>({...v,opened:persistent.openedChests.includes(v.id),revealed:breakables.some(b=>b.id===v.wall&&b.broken)}));
  checkpoints=currentLevel.checkpoints.map(v=>({...v}));goal={...currentLevel.goal};
- enemies=currentLevel.enemies.map((v,i)=>{const type=v.type||(['walker','runner','armored'][i%3]);const hp=v.hp??(type==='armored'||type==='shellback'?3:type==='riftMoth'?2:1);return {...v,type,hp,hpMax:hp,baseY:v.y,hitFlash:0,pounceCooldown:1+((i%3)*.4),pounceTimer:0};});
- boss=currentLevel.boss?{...currentLevel.boss,phase:1,phaseNotice:0,mode:'patrol',recoverTimer:0}:(index===4&&persistent.v13HiddenBossDiscovered&&!persistent.v13HiddenBossDefeated?{...v13HiddenBossTemplate,phase:1,mode:'patrol',recoverTimer:0}:null);bossProjectiles=[];specialTimer=0;specialCooldown=0;specialTargets=new Set();weaponSkillTimer=0;weaponSkillCooldown=0;weaponSkillHitsLeft=0;weaponSkillTargets=new Set();weaponComboStep=0;weaponComboWindow=0;attackTimer=0;attackCooldown=0;attackTargets=new Set();goalBlockedNotice=0;
+ enemies=currentLevel.enemies.map((v,i)=>{const type=v.type||(['walker','runner','armored'][i%3]);const hp=v.hp??(type==='armored'||type==='shellback'?3:type==='riftMoth'?2:1);return {...v,type,hp,hpMax:hp,baseY:v.y,hitFlash:0,blockFlash:0,guardTimer:0,guardCooldown:.6+(i%3)*.45,staggerTimer:0,lungeTimer:0,lungeCooldown:1.1+(i%3)*.3,evadeTimer:0,evadeCooldown:.5+(i%3)*.4,evadeDir:-1,pounceCooldown:1+((i%3)*.4),pounceTimer:0};});
+ boss=currentLevel.boss?{...currentLevel.boss,phase:1,phaseNotice:0,mode:'patrol',recoverTimer:0}:(index===4&&persistent.v13HiddenBossDiscovered&&!persistent.v13HiddenBossDefeated?{...v13HiddenBossTemplate,phase:1,mode:'patrol',recoverTimer:0}:null);bossProjectiles=[];bossArenaHazard=boss?{type:['stonefall','rootBurst','lavaVent','riftWave','tideSurge'][index]||'stonefall',cooldown:3.2,warning:0,active:0,x:0,y:0,w:90,dropY:82,hit:false}:null;specialTimer=0;specialCooldown=0;specialTargets=new Set();weaponSkillTimer=0;weaponSkillCooldown=0;weaponSkillHitsLeft=0;weaponSkillTargets=new Set();weaponComboStep=0;weaponComboWindow=0;attackTimer=0;attackCooldown=0;attackTargets=new Set();goalBlockedNotice=0;
  coinsGot=0;checkpointIndex=0;invuln=0;shake=0;particles=[];
  const savedRegion=persistent.run&&persistent.run.regionProgress&&persistent.run.regionProgress[index];
  if(savedRegion){checkpointIndex=Math.max(0,Math.min(checkpoints.length-1,Number(savedRegion.checkpointIndex)||0));if(Array.isArray(savedRegion.coins)){coins.forEach((c,i)=>c.got=!!savedRegion.coins[i]);coinsGot=coins.filter(c=>c.got).length;}if(savedRegion.bossDead&&boss){boss.dead=true;boss.mode='dead';boss.hp=0;}}
@@ -985,7 +1028,7 @@ function loadLevel(index){
 }
 function loadHub(savedPosition=null){
  sceneMode='hub';nearbyNpcActor=null;nearbyPortal=null;currentLevel=hubTemplate;worldW=hubTemplate.worldW;
- solids=hubTemplate.solids.map(v=>({...v}));spikes=[];coins=[];breakables=[];chests=[];secretPlatforms=[];worldKeys=[];lockedDoors=[];dashGates=[];nearbyLockedDoor=null;checkpoints=hubTemplate.checkpoints.map(v=>({...v}));goal={...hubTemplate.goal};enemies=[];boss=null;bossProjectiles=[];specialTimer=0;specialCooldown=0;specialTargets=new Set();weaponSkillTimer=0;weaponSkillCooldown=0;weaponSkillHitsLeft=0;weaponSkillTargets=new Set();weaponComboStep=0;weaponComboWindow=0;
+ solids=hubTemplate.solids.map(v=>({...v}));spikes=[];coins=[];breakables=[];chests=[];secretPlatforms=[];worldKeys=[];lockedDoors=[];dashGates=[];nearbyLockedDoor=null;checkpoints=hubTemplate.checkpoints.map(v=>({...v}));goal={...hubTemplate.goal};enemies=[];boss=null;bossProjectiles=[];bossArenaHazard=null;specialTimer=0;specialCooldown=0;specialTargets=new Set();weaponSkillTimer=0;weaponSkillCooldown=0;weaponSkillHitsLeft=0;weaponSkillTargets=new Set();weaponComboStep=0;weaponComboWindow=0;
  coinsGot=0;checkpointIndex=0;invuln=0;shake=0;particles=[];attackTimer=0;attackCooldown=0;attackTargets=new Set();dashHitTargets=new Set();
  const pos=savedPosition||{x:105,y:405};resetPlayer(Math.max(20,Math.min(worldW-40,Number(pos.x)||105)),Number.isFinite(Number(pos.y))?Number(pos.y):405);updateHud();camera=0;
 }
@@ -1145,7 +1188,7 @@ function damageBoss(amount,kind='slash'){
  if(!boss||boss.dead||boss.stun>0)return;
  boss.hp=Math.max(0,boss.hp-amount);if(kind!=='stomp')gainWeaponMastery(kind==='weaponSkill'?2:3);boss.flash=.22;boss.stun=kind==='stomp'?.42:.16;player.vx=-player.face*(kind==='special'?210:150);if(kind==='stomp')player.vy=-440;shake=kind==='special'?9:kind==='stomp'?7:5;
  burst(boss.x+boss.w/2,boss.y+boss.h/2,kind==='special'?'#d8c2ff':'#ffd3a5',kind==='special'?22:11);audioSfx('hit');updateHud();
- if(boss.hp<=0){boss.dead=true;boss.mode='dead';bossProjectiles=[];if(boss.optional){persistent.v13HiddenBossDefeated=true;persistent.totalCrystals+=120;persistent.accessoriesOwned=persistent.accessoriesOwned||[];if(!persistent.accessoriesOwned.includes('tidal_crown'))persistent.accessoriesOwned.push('tidal_crown');v13QuestProgress('boss');persistData();toast('潮汐巨鰩已被擊敗！獲得 120 顆星晶與飾品「星潮王冠」');}else if(sceneMode==='region')recordBossDefeat();if(sceneMode==='vault'){persistent.secretBossDefeated=true;if(!persistent.secretBossRewardClaimed){persistent.secretBossRewardClaimed=true;persistent.totalCrystals+=100;persistent.shopUpgrades.sword=(Number(persistent.shopUpgrades.sword)||0)+1;persistData();}}burst(boss.x+boss.w/2,boss.y+boss.h/2,sceneMode==='vault'?'#c9b1ff':boss.variant==='eclipse'?'#cda9ff':'#ffad75',48);audioSfx('bossDown');toast(sceneMode==='vault'?'星蝕守門者已被擊敗！獲得 100 顆星晶與永久刀刃強化':(boss.name||'區域守護者')+'已被擊敗！星門解除封印');updateHud();saveRun();}
+ if(boss.hp<=0){boss.dead=true;boss.mode='dead';bossProjectiles=[];if(boss.optional){persistent.v13HiddenBossDefeated=true;persistent.totalCrystals+=120;persistent.accessoriesOwned=persistent.accessoriesOwned||[];if(!persistent.accessoriesOwned.includes('tidal_crown'))persistent.accessoriesOwned.push('tidal_crown');v13QuestProgress('boss');persistData();toast('潮汐巨鰩已被擊敗！獲得 120 顆星晶與飾品「星潮王冠」');}else if(sceneMode==='region'){recordBossDefeat();v13QuestProgress('boss');}if(sceneMode==='vault'){persistent.secretBossDefeated=true;if(!persistent.secretBossRewardClaimed){persistent.secretBossRewardClaimed=true;persistent.totalCrystals+=100;persistent.shopUpgrades.sword=(Number(persistent.shopUpgrades.sword)||0)+1;persistData();}}burst(boss.x+boss.w/2,boss.y+boss.h/2,sceneMode==='vault'?'#c9b1ff':boss.variant==='eclipse'?'#cda9ff':'#ffad75',48);audioSfx('bossDown');toast(sceneMode==='vault'?'星蝕守門者已被擊敗！獲得 100 顆星晶與永久刀刃強化':(boss.name||'區域守護者')+'已被擊敗！星門解除封印');updateHud();saveRun();}
 }
 
 function respawn(reason){
@@ -1202,7 +1245,7 @@ function update(dt){elapsed+=dt;
  const slashReach=(unlockedSkills.has('starblade')?getWeaponRange()+12:getWeaponRange())+8*(persistent.shopUpgrades.sword||0)+14*(persistent.shopUpgrades.bladeBranch||0);const slashBox={x:player.face>0?player.x+player.w-3:player.x-slashReach+3,y:player.y+8,w:slashReach,h:equippedWeapon.height};
  if(attackTimer>0){
   const baseDamage=weaponBasicDamage();weaponChainBoost=0;
-  for(const e of enemies){if(e.dead||attackTargets.has(e))continue;if(overlap(slashBox,e)){attackTargets.add(e);e.hp-=baseDamage;gainWeaponMastery(1);e.hitFlash=.16;burst(e.x+e.w/2,e.y+e.h/2,equippedWeapon.color,7);if(e.hp<=0){e.dead=true;v13QuestProgress('enemy');if(sceneMode==='region'&&levelIndex===1)addQuestProgress('q_forest');burst(e.x+e.w/2,e.y+e.h/2,e.type==='armored'?'#d5b6ff':'#ffcf8a',12);}}}
+  for(const e of enemies){if(e.dead||attackTargets.has(e))continue;if(overlap(slashBox,e)){attackTargets.add(e);damageEnemy(e,baseDamage,'basic');gainWeaponMastery(1);e.hitFlash=.16;burst(e.x+e.w/2,e.y+e.h/2,equippedWeapon.color,7);if(e.hp<=0){e.dead=true;v13QuestProgress('enemy');if(sceneMode==='region'&&levelIndex===1)addQuestProgress('q_forest');burst(e.x+e.w/2,e.y+e.h/2,e.type==='armored'?'#d5b6ff':'#ffcf8a',12);}}}
   for(const b of breakables){if(b.broken||attackTargets.has(b)||!overlap(slashBox,b))continue;attackTargets.add(b);if(b.requiresSkill&&!unlockedSkills.has(b.requiresSkill)){toast('結界太強：需要先解鎖「'+(skillNames[b.requiresSkill]?.split('：')[0]||'特殊技能')+'」');continue;}b.hp-=equippedWeapon.id==='heavy'?2:1;b.hitFlash=.14;burst(b.x+b.w/2,b.y+b.h/2,b.kind==='secret'?'#8deaff':'#d6b17b',6);if(b.hp<=0){b.broken=true;persistent.brokenObjects.push(b.id);if(b.kind==='secret'){revealChestForWall(b.id);toast('發現隱藏密室！');}else toast('可破壞木箱已打碎');persistData();saveRun();} }
   if(boss&&!boss.dead&&!attackTargets.has(boss)&&overlap(slashBox,boss)){attackTargets.add(boss);damageBoss(baseDamage,'slash');}
   if(sceneMode==='hub'){for(const d of trainingDummies){if(!attackTargets.has(d)&&overlap(slashBox,d)){attackTargets.add(d);hitTrainingDummy(d,baseDamage);}}}
@@ -1214,7 +1257,7 @@ function update(dt){elapsed+=dt;
   weaponSkillTimer=Math.max(0,weaponSkillTimer-dt);
   if(weaponSkillHitsLeft>0&&elapsed>=weaponSkillNextHit){
    const ws=getWeapon().skill,reach=ws.range,box={x:player.face>0?player.x+player.w-3:player.x-reach+3,y:player.y-12,w:reach,h:ws.height};weaponSkillTargets.clear();const damage=weaponSkillDamage();
-   for(const e of enemies){if(e.dead||weaponSkillTargets.has(e)||!overlap(box,e))continue;weaponSkillTargets.add(e);e.hp-=damage;gainWeaponMastery(2);e.hitFlash=.2;burst(e.x+e.w/2,e.y+e.h/2,ws.color,10);if(e.hp<=0){e.dead=true;v13QuestProgress('enemy');if(sceneMode==='region'&&levelIndex===1)addQuestProgress('q_forest');}}
+   for(const e of enemies){if(e.dead||weaponSkillTargets.has(e)||!overlap(box,e))continue;weaponSkillTargets.add(e);damageEnemy(e,damage,'weaponSkill');gainWeaponMastery(2);e.hitFlash=.2;burst(e.x+e.w/2,e.y+e.h/2,ws.color,10);if(e.hp<=0){e.dead=true;v13QuestProgress('enemy');if(sceneMode==='region'&&levelIndex===1)addQuestProgress('q_forest');}}
    for(const b of breakables){if(b.broken||weaponSkillTargets.has(b)||!overlap(box,b))continue;weaponSkillTargets.add(b);if(b.requiresSkill&&!unlockedSkills.has(b.requiresSkill))continue;b.hp-=getWeapon().id==='heavy'?3:2;b.hitFlash=.2;if(b.hp<=0){b.broken=true;persistent.brokenObjects.push(b.id);if(b.kind==='secret')revealChestForWall(b.id);persistData();saveRun();}}
    if(boss&&!boss.dead&&!weaponSkillTargets.has(boss)&&overlap(box,boss)){weaponSkillTargets.add(boss);damageBoss(damage,'weaponSkill');}
    if(sceneMode==='hub'){for(const d of trainingDummies){if(!weaponSkillTargets.has(d)&&overlap(box,d)){weaponSkillTargets.add(d);hitTrainingDummy(d,damage);}}}
@@ -1224,20 +1267,49 @@ function update(dt){elapsed+=dt;
 
  if(specialTimer>0){
   const reach=132,box={x:player.face>0?player.x+player.w-4:player.x-reach+4,y:player.y-12,w:reach,h:68};
-  for(const e of enemies){if(e.dead||specialTargets.has(e)||!overlap(box,e))continue;specialTargets.add(e);e.hp-=2+(persistent.shopUpgrades.bladeBranch||0)+(equippedAccessory('moon_fang')?1:0);e.hitFlash=.25;burst(e.x+e.w/2,e.y+e.h/2,'#d7bfff',16);if(e.hp<=0){e.dead=true;v13QuestProgress('enemy');if(sceneMode==='region'&&levelIndex===1)addQuestProgress('q_forest');}}
+  for(const e of enemies){if(e.dead||specialTargets.has(e)||!overlap(box,e))continue;specialTargets.add(e);damageEnemy(e,2+(persistent.shopUpgrades.bladeBranch||0)+(equippedAccessory('moon_fang')?1:0),'special');e.hitFlash=.25;burst(e.x+e.w/2,e.y+e.h/2,'#d7bfff',16);if(e.hp<=0){e.dead=true;v13QuestProgress('enemy');if(sceneMode==='region'&&levelIndex===1)addQuestProgress('q_forest');}}
   for(const b of breakables){if(b.broken||specialTargets.has(b)||!overlap(box,b))continue;specialTargets.add(b);if(b.requiresSkill&&!unlockedSkills.has(b.requiresSkill))continue;b.hp-=2;b.hitFlash=.2;if(b.hp<=0){b.broken=true;persistent.brokenObjects.push(b.id);if(b.kind==='secret')revealChestForWall(b.id);persistData();saveRun();}}
   if(boss&&!boss.dead&&!specialTargets.has(boss)&&overlap(box,boss)){specialTargets.add(boss);damageBoss(3+(persistent.shopUpgrades.sword||0)+(persistent.shopUpgrades.bladeBranch||0)+(equippedAccessory('moon_fang')?1:0),'special');}
  }
  // World hazards
  if(player.y>H+100){respawn('跌落深淵！');if(state!=='playing')return;}
  for(const sp of spikes){const box={x:sp.x+7,y:sp.y+8,w:sp.w-14,h:sp.h-8};if(overlap(player,box)){respawn('碰到尖刺！');if(state!=='playing')return;}}
- for(const e of enemies){if(e.dead)continue;if(e.hitFlash>0)e.hitFlash-=dt;let pace=e.type==='runner'?1.42:e.type==='tideStalker'?1.12:e.type==='shellback'?.62:1;if(e.type==='tideStalker'&&Math.abs((player.x+player.w/2)-(e.x+e.w/2))<245){e.dir=player.x>=e.x?1:-1;pace=1.72;}e.x+=e.dir*e.speed*pace*dt;if(e.type==='wisp'||e.type==='riftMoth'){e.y=e.baseY+Math.sin(elapsed*(e.type==='riftMoth'?3.8:3)+e.phase)* (e.type==='riftMoth'?34:23);if(e.type==='riftMoth')e.x+=Math.sin(elapsed*2+e.phase)*10*dt;}if(e.type==='tideStalker')e.y=e.baseY+Math.max(0,Math.sin(elapsed*5+e.phase))*8;if(e.x<e.min){e.x=e.min;e.dir=1;}if(e.x+e.w>e.max){e.x=e.max-e.w;e.dir=-1;}
-  if(overlap(player,e)){if(player.dashTimer>0){if(!dashHitTargets.has(e)){dashHitTargets.add(e);e.hp--;e.hitFlash=.18;burst(e.x+14,e.y+10,'#8deaff',10);if(e.hp<=0){e.dead=true;v13QuestProgress('enemy');if(sceneMode==='region'&&levelIndex===1)addQuestProgress('q_forest');burst(e.x+14,e.y+10,'#ffe2a0',9);}}}else if(player.vy>100&&player.y+player.h-e.y<18){e.hp--;e.hitFlash=.18;player.vy=-380;burst(e.x+14,e.y+10,e.type==='armored'?'#d7b7ff':'#ffcf8a',10);if(e.hp<=0){e.dead=true;v13QuestProgress('enemy');if(sceneMode==='region'&&levelIndex===1)addQuestProgress('q_forest');burst(e.x+14,e.y+10,'#ffe2a0',9);}}else respawn('被遺跡生物撞到了！');}
+ for(const e of enemies){
+  if(e.dead)continue;
+  if(e.hitFlash>0)e.hitFlash=Math.max(0,e.hitFlash-dt);
+  if(e.blockFlash>0)e.blockFlash=Math.max(0,e.blockFlash-dt);
+  if(e.guardCooldown>0)e.guardCooldown=Math.max(0,e.guardCooldown-dt);
+  if(e.staggerTimer>0)e.staggerTimer=Math.max(0,e.staggerTimer-dt);
+  if(e.lungeCooldown>0)e.lungeCooldown=Math.max(0,e.lungeCooldown-dt);
+  if(e.evadeCooldown>0)e.evadeCooldown=Math.max(0,e.evadeCooldown-dt);
+  let pace=e.type==='runner'?1.42:e.type==='tideStalker'?1.12:e.type==='shellback'?.62:1;
+  const dx=(player.x+player.w/2)-(e.x+e.w/2),dist=Math.abs(dx);
+  if(e.ai==='hunter'){
+   if(dist<(e.aggroRange||315)){e.dir=dx>=0?1:-1;pace=1.58;}
+   if(dist<138&&e.lungeCooldown<=0){e.lungeTimer=.26;e.lungeCooldown=1.55;}
+   if(e.lungeTimer>0){e.lungeTimer=Math.max(0,e.lungeTimer-dt);pace=2.45;}
+  }
+  if(e.ai==='guard'){
+   if(dist<245)e.dir=dx>=0?1:-1;
+   if(e.guardTimer>0)e.guardTimer=Math.max(0,e.guardTimer-dt);
+   else if(dist<190&&e.guardCooldown<=0){e.guardTimer=.72;e.guardCooldown=1.85;}
+   if(e.staggerTimer>0)pace*=.35;
+  }
+  if(e.ai==='skirmisher'){
+   if(attackTimer>0&&dist<155&&e.evadeCooldown<=0){e.evadeTimer=.24;e.evadeDir=dx>=0?-1:1;e.evadeCooldown=1.15;burst(e.x+e.w/2,e.y+10,'#b8d9ff',5);}
+   if(e.evadeTimer>0){e.evadeTimer=Math.max(0,e.evadeTimer-dt);e.dir=e.evadeDir;pace=2.15;}
+   else if(dist<260){e.dir=dx>=0?1:-1;pace=dist<105?.72:1.34;}
+  }
+  if(e.type==='tideStalker'&&dist<245){e.dir=dx>=0?1:-1;pace=Math.max(pace,1.72);}
+  e.x+=e.dir*e.speed*pace*dt;
+  if(e.ai==='skirmisher'&&e.evadeTimer>0)e.x+=e.evadeDir*e.speed*1.2*dt;if(e.type==='wisp'||e.type==='riftMoth'){e.y=e.baseY+Math.sin(elapsed*(e.type==='riftMoth'?3.8:3)+e.phase)* (e.type==='riftMoth'?34:23);if(e.type==='riftMoth')e.x+=Math.sin(elapsed*2+e.phase)*10*dt;}if(e.type==='tideStalker')e.y=e.baseY+Math.max(0,Math.sin(elapsed*5+e.phase))*8;if(e.x<e.min){e.x=e.min;e.dir=1;}if(e.x+e.w>e.max){e.x=e.max-e.w;e.dir=-1;}
+  if(overlap(player,e)){if(player.dashTimer>0){if(!dashHitTargets.has(e)){dashHitTargets.add(e);damageEnemy(e,1,'dash');e.hitFlash=.18;burst(e.x+14,e.y+10,'#8deaff',10);if(e.hp<=0){e.dead=true;v13QuestProgress('enemy');if(sceneMode==='region'&&levelIndex===1)addQuestProgress('q_forest');burst(e.x+14,e.y+10,'#ffe2a0',9);}}}else if(player.vy>100&&player.y+player.h-e.y<18){damageEnemy(e,1,'stomp');e.hitFlash=.18;player.vy=-380;burst(e.x+14,e.y+10,e.type==='armored'?'#d7b7ff':'#ffcf8a',10);if(e.hp<=0){e.dead=true;v13QuestProgress('enemy');if(sceneMode==='region'&&levelIndex===1)addQuestProgress('q_forest');burst(e.x+14,e.y+10,'#ffe2a0',9);}}else respawn('被遺跡生物撞到了！');}
   if(state!=='playing')return;
  }
  if(sceneMode==='region'&&boss&&!boss.dead&&player.x>Math.max(0,boss.min-245))beginBossIntro();
  if(boss&&!boss.dead)updateBoss(dt);
  if(state!=='playing')return;
+ updateBossArenaHazard(dt);if(state!=='playing')return;
  updateBossProjectiles(dt);if(state!=='playing')return;
  for(const k of worldKeys){if(k.got||persistent.keys.includes(k.id))continue;const box={x:k.x-13,y:k.y-15,w:30,h:30};if(overlap(player,box)){k.got=true;persistent.keys.push(k.id);persistData();updateHud();burst(k.x,k.y,'#ffe09b',22);toast('取得 '+(k.label||'鑰匙')+'！可用來開啟熔光要塞的封印門');saveRun();}}
  for(const c of coins){if(c.got)continue;const box={x:c.x-10,y:c.y-10,w:20,h:20};if(overlap(player,box)){c.got=true;coinsGot++;persistent.totalCrystals+=sceneMode==='region'&&levelIndex===4&&equippedAccessory('tidal_lens')?2:1;if(sceneMode==='region'&&levelIndex===0)addQuestProgress('q_ruins');v13QuestProgress('crystal');burst(c.x,c.y,'#ffe28a',10);audioSfx('coin');updateHud();saveRun();}}
@@ -1346,6 +1418,45 @@ function updateBoss(dt){
   else respawn(boss.mode==='charge'?'被守護者高速衝撞！':'碰到守護者！');
  }
 }
+function updateBossArenaHazard(dt){
+ const h=bossArenaHazard;if(!h||!boss||boss.dead||sceneMode!=='region'||state!=='playing')return;
+ if(h.cooldown>0){h.cooldown-=dt;if(h.cooldown<=0){
+  const arenaMin=Math.max(0,boss.min-100),arenaMax=Math.min(worldW-80,boss.max+boss.w+80);
+  h.w=h.type==='lavaVent'?76:h.type==='stonefall'?58:h.type==='riftWave'?150:112;
+  const side=player.x<boss.x+boss.w/2?1:-1;
+  h.x=Math.max(arenaMin,Math.min(arenaMax-h.w,player.x+side*(h.type==='stonefall'?118:145)));
+  h.warning=.88;h.active=0;h.hit=false;h.dropY=82;
+ }}
+ if(h.warning>0){h.warning=Math.max(0,h.warning-dt);if(h.warning===0){h.active=h.type==='stonefall'?.7:.78;h.dropY=82;shake=3;audioSfx('bossAttack');}}
+ else if(h.active>0){
+  if(h.type==='stonefall')h.dropY=Math.min(405,h.dropY+980*dt);
+  if(!h.hit){
+   let box;
+   if(h.type==='stonefall')box={x:h.x+5,y:h.dropY,w:h.w-10,h:72};
+   else if(h.type==='lavaVent')box={x:h.x,y:318,w:h.w,h:152};
+   else if(h.type==='riftWave')box={x:h.x,y:425,w:h.w,h:34};
+   else box={x:h.x,y:414,w:h.w,h:48};
+   if(overlap(player,box)&&player.dashTimer<=0){h.hit=true;respawn(h.type==='stonefall'?'被落石砸中！':h.type==='rootBurst'?'被暴起的荊棘刺中！':h.type==='lavaVent'?'被熔岩噴泉灼傷！':h.type==='riftWave'?'被裂隙地波擊中！':'被潮汐陷阱擊中！');}
+  }
+  h.active=Math.max(0,h.active-dt);
+  if(h.active===0)h.cooldown=4.8;
+ }
+}
+function drawBossArenaHazard(){
+ const h=bossArenaHazard;if(!h||!boss||boss.dead||sceneMode!=='region')return;
+ const x=h.x-camera;
+ if(h.warning>0){
+  ctx.save();ctx.globalAlpha=.28+.2*Math.sin(elapsed*24);ctx.fillStyle=h.type==='lavaVent'?'#ff8c56':h.type==='rootBurst'?'#8fe39a':h.type==='stonefall'?'#d8e7f3':h.type==='riftWave'?'#c4a7ff':'#83e8e3';
+  if(h.type==='stonefall')ctx.fillRect(x+h.w/2-3,95,6,330);else ctx.fillRect(x,420,h.w,34);
+  ctx.globalAlpha=.95;ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText('危險預警',x+h.w/2,400);ctx.restore();
+ }
+ if(h.active>0){
+  ctx.save();ctx.globalAlpha=.74;ctx.shadowBlur=20;
+  if(h.type==='stonefall'){ctx.shadowColor='#d8e7f3';ctx.fillStyle='#91a6b8';ctx.fillRect(x,h.dropY,h.w,72);ctx.strokeStyle='#e5f4ff';ctx.strokeRect(x,h.dropY,h.w,72);}
+  else{ctx.shadowColor=h.type==='lavaVent'?'#ff8057':h.type==='rootBurst'?'#91e79b':h.type==='riftWave'?'#c7a8ff':'#83e8e3';ctx.fillStyle=h.type==='lavaVent'?'#ff8b55':h.type==='rootBurst'?'#87d986':h.type==='riftWave'?'#b59aff':'#69d8d2';const y=h.type==='lavaVent'?318:h.type==='riftWave'?425:414,hh=h.type==='lavaVent'?152:h.type==='riftWave'?34:48;ctx.fillRect(x,y,h.w,hh);ctx.fillStyle='#f2ffff';ctx.globalAlpha=.7;ctx.fillRect(x+8,y+4,h.w-16,4);}
+  ctx.restore();
+ }
+}
 function updateBossProjectiles(dt){
  for(const p of bossProjectiles){p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.gravity)p.vy+=p.gravity*dt;p.life-=dt;
   if(p.life<=0||p.x<camera-100||p.x>camera+W+100||p.y>H+80)continue;
@@ -1426,7 +1537,7 @@ function drawEnemy(e){if(e.dead)return;const x=e.x-camera;ctx.save();ctx.transla
  const shell=e.hitFlash>0?'#e9fbff':e.type==='riftMoth'?'#91e7e3':e.type==='wisp'?'#9bd6ff':e.type==='shellback'?'#69a9a4':e.type==='tideStalker'?'#e7a86f':e.type==='armored'?'#ac8acb':e.type==='runner'?'#f0a16e':'#75d4c0';ctx.fillStyle=shell;ctx.beginPath();ctx.arc(-4,-3,10,Math.PI,Math.PI*2);ctx.fill();
  if(e.type==='riftMoth'){ctx.fillStyle='#c4fff2';ctx.globalAlpha=.75;ctx.beginPath();ctx.ellipse(-12,-4,12,7,-.55,0,Math.PI*2);ctx.ellipse(12,-4,12,7,.55,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle='#256e7a';ctx.fillRect(-2,-12,4,19);}if(e.type==='shellback'){ctx.fillStyle='#347b79';ctx.beginPath();ctx.ellipse(0,-4,16,13,0,Math.PI,Math.PI*2);ctx.fill();ctx.strokeStyle='#c5ece2';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-10,-10);ctx.lineTo(-4,-2);ctx.lineTo(3,-12);ctx.lineTo(10,-2);ctx.stroke();}if(e.type==='tideStalker'){ctx.fillStyle='#6f4b56';ctx.beginPath();ctx.moveTo(-14,-2);ctx.lineTo(-9,-16);ctx.lineTo(-3,-5);ctx.lineTo(4,-19);ctx.lineTo(10,-4);ctx.lineTo(15,-12);ctx.lineTo(13,6);ctx.closePath();ctx.fill();ctx.fillStyle='#f8f0cd';ctx.fillRect(3,-5,4,4);}if(e.type==='wisp'){ctx.globalAlpha=.8;ctx.fillStyle='#d6f4ff';ctx.beginPath();ctx.ellipse(0,-9,13,5,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}if(e.type==='armored'){ctx.fillStyle='#715b91';ctx.beginPath();ctx.moveTo(-13,-4);ctx.lineTo(-5,-15);ctx.lineTo(1,-5);ctx.lineTo(9,-14);ctx.lineTo(12,-2);ctx.closePath();ctx.fill();}
  ctx.fillStyle='#f7f3d7';ctx.fillRect(-9,-3,5,5);ctx.fillRect(2,-3,5,5);ctx.fillStyle='#173144';ctx.fillRect(-7,-2,2,3);ctx.fillRect(4,-2,2,3);ctx.fillStyle=e.type==='armored'?'#79649a':'#5d9d9a';ctx.fillRect(-9,16,7,5);ctx.fillRect(4,16,7,5);
- if(e.hpMax>1){ctx.fillStyle='#15222c';ctx.fillRect(-14,-19,28,4);ctx.fillStyle='#d6baff';ctx.fillRect(-14,-19,28*(e.hp/e.hpMax),4);}ctx.restore();}
+ if(e.ai==='guard'&&e.guardTimer>0){ctx.strokeStyle=e.blockFlash>0?'#ffffff':'#b9e6ff';ctx.lineWidth=3;ctx.shadowColor='#a8e4ff';ctx.shadowBlur=11;ctx.beginPath();ctx.arc(13,-2,19,-1.2,1.2);ctx.stroke();ctx.shadowBlur=0;}if(e.ai==='hunter'&&Math.abs((player.x+player.w/2)-(e.x+e.w/2))<300){ctx.fillStyle='#ffcf8a';ctx.font='bold 11px system-ui';ctx.fillText('!',-3,-23);}if(e.ai==='skirmisher'&&e.evadeTimer>0){ctx.globalAlpha=.35;ctx.strokeStyle='#c4dfff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-22,-4);ctx.lineTo(-36,1);ctx.moveTo(-20,5);ctx.lineTo(-33,10);ctx.stroke();ctx.globalAlpha=1;}if(e.hpMax>1){ctx.fillStyle='#15222c';ctx.fillRect(-14,-19,28,4);ctx.fillStyle='#d6baff';ctx.fillRect(-14,-19,28*(e.hp/e.hpMax),4);}ctx.restore();}
 
 function drawBoss(){
  if(!boss||boss.dead)return;const x=boss.x-camera,y=boss.y,phase=boss.phase||1,variant=boss.variant||'fire';ctx.save();
@@ -1509,7 +1620,7 @@ function drawV13HiddenGate(){
  if(sceneMode!=='region'||levelIndex!==4||!persistent.brokenObjects.includes('tide-hidden-wall'))return;const x=3310-camera;ctx.save();const pulse=.7+.3*Math.sin(elapsed*4);ctx.shadowColor='#83e8e3';ctx.shadowBlur=22*pulse;ctx.strokeStyle='#9cf5ee';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(x,414,22,43,0,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle='#9cf5ee22';ctx.beginPath();ctx.ellipse(x,414,16,36,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#edffff';ctx.textAlign='center';ctx.font='bold 15px system-ui';ctx.fillText('✧',x,419);if(nearbyV13Gate){rounded(x-88,353,176,22,7,'#091a29ed','#83e8e3');ctx.fillStyle='#f1ffff';ctx.font='bold 11px system-ui';ctx.fillText(persistent.v13HiddenBossDefeated?'潮汐巨鰩已擊敗':'E 挑戰隱藏 Boss・潮汐巨鰩',x,368);}ctx.restore();
 }
 function activateV13HiddenBoss(){
- if(sceneMode!=='region'||levelIndex!==4)return;if(!persistent.brokenObjects.includes('tide-hidden-wall')){toast('先破壞潮汐遺跡中的裂牆，才能找到入口');return;}if(persistent.v13HiddenBossDefeated){toast('潮汐巨鰩已被擊敗，港灣重新歸於平靜');return;}if(boss&&!boss.dead){toast('目前已有守護者正在戰鬥');return;}persistent.v13HiddenBossDiscovered=true;boss={...v13HiddenBossTemplate,phase:1,mode:'patrol',recoverTimer:0};bossProjectiles=[];beginBossIntro();player.x=Math.max(player.x,3375);player.face=1;saveRun();updateHud();toast('隱藏 Boss 出現：潮汐巨鰩！');audioSfx('bossPhase');
+ if(sceneMode!=='region'||levelIndex!==4)return;if(!persistent.brokenObjects.includes('tide-hidden-wall')){toast('先破壞潮汐遺跡中的裂牆，才能找到入口');return;}if(persistent.v13HiddenBossDefeated){toast('潮汐巨鰩已被擊敗，港灣重新歸於平靜');return;}if(boss&&!boss.dead){toast('目前已有守護者正在戰鬥');return;}persistent.v13HiddenBossDiscovered=true;boss={...v13HiddenBossTemplate,phase:1,mode:'patrol',recoverTimer:0};bossProjectiles=[];bossArenaHazard={type:'tideSurge',cooldown:2.8,warning:0,active:0,x:0,w:112,dropY:82,hit:false};beginBossIntro();player.x=Math.max(player.x,3375);player.face=1;saveRun();updateHud();toast('隱藏 Boss 出現：潮汐巨鰩！');audioSfx('bossPhase');
 }
 
 
@@ -1575,7 +1686,7 @@ function drawCheckpoint(cp,i){const x=cp.x-camera;if(x<-30||x>W+30)return;ctx.fi
 function render(){ctx.save();if(gamePrefs.screenShake&&shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);drawBackground();if(gamePrefs.particles)drawAmbientEffects();
  // atmospheric floor haze
  const haze=ctx.createLinearGradient(0,430,0,540);haze.addColorStop(0,'#8bc6ca10');haze.addColorStop(1,'#07121c88');ctx.fillStyle=haze;ctx.fillRect(0,430,W,110);
- solids.forEach(drawPlatform);secretPlatforms.filter(p=>p.active).forEach(drawPlatform);breakables.forEach(drawBreakable);chests.forEach(drawChest);lockedDoors.forEach(drawLockedDoor);dashGates.forEach(drawDashGate);worldKeys.forEach(drawKeyPickup);spikes.forEach(drawSpikes);checkpoints.forEach(drawCheckpoint);coins.forEach(drawCoin);enemies.forEach(drawEnemy);drawNPC();drawExtraRegionNPCs();drawHubPortals();drawTrainingYard();drawBoss();drawBossProjectiles();if(sceneMode==='region'||sceneMode==='secret'||sceneMode==='vault')drawGoal();drawSecretGate();drawSecretRelic();drawV13HiddenGate();drawPlayer();drawAttackEffect();drawSpecialEffect();drawWeaponSkillEffect();
+ solids.forEach(drawPlatform);secretPlatforms.filter(p=>p.active).forEach(drawPlatform);breakables.forEach(drawBreakable);chests.forEach(drawChest);lockedDoors.forEach(drawLockedDoor);dashGates.forEach(drawDashGate);worldKeys.forEach(drawKeyPickup);spikes.forEach(drawSpikes);checkpoints.forEach(drawCheckpoint);coins.forEach(drawCoin);enemies.forEach(drawEnemy);drawNPC();drawExtraRegionNPCs();drawHubPortals();drawTrainingYard();drawBoss();drawBossProjectiles();drawBossArenaHazard();if(sceneMode==='region'||sceneMode==='secret'||sceneMode==='vault')drawGoal();drawSecretGate();drawSecretRelic();drawV13HiddenGate();drawPlayer();drawAttackEffect();drawSpecialEffect();drawWeaponSkillEffect();
  if(gamePrefs.particles){for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.fillRect(p.x-camera,p.y,p.size,p.size);}}ctx.globalAlpha=1;
  // area labels
  ctx.fillStyle='#e5f5ffb8';ctx.font='700 13px system-ui';ctx.letterSpacing='2px';const zones=currentLevel.zones;for(const z of zones){const zx=z.x-camera;if(zx>-160&&zx<W+30)ctx.fillText(z.t,zx,82);}for(const c of chests){if(c.revealed&&!c.opened){ctx.fillStyle='#ffe5a8';ctx.font='700 11px system-ui';ctx.fillText('隱藏密室',c.x-camera-12,c.y-12);}}if(gamePrefs.captions)drawStoryCaptions();ctx.restore();}
