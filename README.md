@@ -1,66 +1,66 @@
 # Starlight Leap｜星光跳躍
 
-**Starlight Leap** is a browser-first 2D action platformer with Metroidvania-style exploration. The game is published as a single self-contained HTML page for GitHub Pages.
+**Starlight Leap** 是一款以瀏覽器為唯一發行目標的 2D 平台動作與探索遊戲，採用銀河惡魔城式區域探索、武器成長、Boss 戰與支線任務。
 
-## Play
+## 直接遊玩
 
-Once GitHub Pages is enabled for this repository, play here:
+GitHub Pages 網址：
 
 **https://kyle20130422-hash.github.io/Starlight-Leap/**
 
-The game entry point is `index.html` at the repository root.
+遊戲入口為根目錄的 `index.html)。
 
-## Run locally
+## 瀏覽器與離線遊玩
 
-1. Download `index.html`.
-2. Open it with a modern browser such as Chrome or Edge.
-3. No installation, external libraries, or separate asset downloads are required.
+- 推薦使用最新版 Chrome、Edge 或 Safari。
+- 第一次開啟網站時需要網路連線；Service Worker 完成快取後，可在支援的瀏覽器中離線重新開啟。
+- 支援瀏覽器時，可在標題畫面選擇「安裝到裝置」，或使用瀏覽器提供的安裝／加入主畫面功能。
+- 遊戲提供全螢幕模式，手機建議橫向遊玩。
+- 不需要安裝外部程式庫，也沒有外部遊戲素材下載依賴。
 
-## Controls
+## 操作
 
-The default controls can be changed from the in-game **Settings** menu. The default keyboard controls include:
+預設操作可在遊戲內「設定」修改。
 
-| Action | Default input |
+| 操作 | 預設按鍵 |
 |---|---|
-| Move | A / D or arrow keys |
-| Jump | Space / W |
-| Attack | J / X |
-| Weapon skill | V |
-| Star Arc | C |
-| Dash | K / L |
-| Switch weapon | Q |
-| Interact | E |
-| World map | M |
-| Pause | P / Esc |
+| 移動 | A / D 或方向鍵 |
+| 跳躍 | Space / W |
+| 普通攻擊 | J / X |
+| 武器武技 | V |
+| 星弧斬 | C |
+| 衝刺 | K / L |
+| 切換武器 | Q |
+| 互動 | E |
+| 世界地圖 | M |
+| 暫停 | P / Esc |
 
-Gamepad input is also supported in compatible browsers. Connect the controller before playing, then use the in-game settings to configure available controls.
+支援標準 Gamepad 配置；也可在設定中自訂鍵盤與滑鼠按鍵。
 
-## Save data
+## 存檔
 
-- Progress and preferences are stored in the current browser's local storage.
-- Browser storage is scoped to the site origin and browser profile.
-- Use the in-game **Save Management** options to export a JSON backup or import a backup.
-- Keep an exported backup before clearing browser data or moving to another browser/device.
+- 進度與設定存在目前瀏覽器的本機儲存空間。
+- 本機儲存依網站來源與瀏覽器設定檔區分。
+- 可在遊戲設定的「存檔管理」匯出 JSON 備份，或匯入先前的備份。
+- 清除瀏覽器資料或更換瀏覽器／裝置前，請先匯出存檔。
 
-## Project notes
+## 專案結構
 
-- Browser version only. This repository does not maintain a Windows/EXE build.
-- The game is currently distributed as one HTML file with embedded CSS, JavaScript, Canvas rendering, and embedded resources.
-- There are no external runtime dependencies.
-- GitHub Pages serves the same `index.html` used for local browser testing.
+- `index.html`：完整遊戲本體，包含 CSS、JavaScript、Canvas 與內嵌角色素材。
+- `manifest.webmanifest`：瀏覽器應用程式資訊。
+- `sw.js`：GitHub Pages 離線快取。
+- `icon.svg`：網頁應用程式圖示。
+- `README.md`：專案說明。
+- `CHANGELOG.md`：版本紀錄。
 
-## Enable GitHub Pages
+本專案只維護瀏覽器版，不再製作 Windows／EXE 發行包。
 
-For the first deployment:
+## GitHub Pages
 
-1. Open this repository's **Settings**.
-2. Select **Pages** under **Code and automation**.
-3. Under **Build and deployment**, choose **Deploy from a branch**.
-4. Select branch **main** and folder **/(root)**, then save.
-5. Wait for GitHub Pages to finish its first deployment; the Play URL above will then become available.
+Pages 使用 `main` 分支的 `/(root)` 目錄部署。修改根目錄檔案並推送後，GitHub Pages 會更新網站。Service Worker 使用版本化快取名稱，更新時會替換舊版遊戲快取。
 
-## Current version
+## 目前版本
 
-**v1.6 — Browser Release Preparation**
+**v1.7 — Browser Experience & Offline Cache**
 
-See [CHANGELOG.md](CHANGELOG.md) for the version history.
+版本歷史請參閱 [CHANGELOG.md](CHANGELOG.md)。
