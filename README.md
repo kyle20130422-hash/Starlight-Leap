@@ -62,7 +62,12 @@ Pages 使用 `main` 分支的 `/(root)` 目錄部署。修改根目錄檔案並�
 
 ## 目前版本
 
-**v2.0 — Hidden Trial & Star-Sight Exploration**
+**v2.1 — Ability-Gated Branch Routes**
+
+- Added four ability seals across the ruins, forest, fortress, and tide regions.
+- Each seal requires Starblade, Windstep, or Tide Breath and opens an optional, traversable platform route.
+- Added four one-time Star Vein rewards worth 40–60 crystals each; open seals and claimed rewards persist across visits.
+- Extended the skill information tooltip with exploration ability and branch unlock progress.
 
 - Added a hidden Star Vein Trial chamber in the Forest region, unlocked by the Starblade ability.
 - Added a dedicated guardian boss encounter with saved checkpoint, crystal, and boss progress.

@@ -51,11 +51,11 @@ jobs:
           if (!html.includes('id="fullscreenBtn"')) {
             throw new Error('Fullscreen control is missing from index.html');
           }
-          for (const feature of ['v18RouteData', 'damageEnemy', 'updateBossArenaHazard', 'drawBossArenaHazard', 'v18ExtraQuests', 'drawMovingPlatform', 'drawWaterZone', 'drawMechanism', 'furnace_lift_a', 'tide_lift_a', 'activatedMechanisms', 'tidalBreath', 'v20Exploration', 'trialTemplate', 'loadTrialRoom', 'enterTrialRoom', 'leaveTrialRoom', 'drawTrialGate', 'drawStarCaches', 'starSight', 'collectedStarCaches']) {
+          for (const feature of ['v18RouteData', 'damageEnemy', 'updateBossArenaHazard', 'drawBossArenaHazard', 'v18ExtraQuests', 'drawMovingPlatform', 'drawWaterZone', 'drawMechanism', 'furnace_lift_a', 'tide_lift_a', 'activatedMechanisms', 'tidalBreath', 'v20Exploration', 'trialTemplate', 'loadTrialRoom', 'enterTrialRoom', 'leaveTrialRoom', 'drawTrialGate', 'drawStarCaches', 'starSight', 'collectedStarCaches', 'v21BranchRouteCount', 'abilityGateDefinitions', 'openAbilityGate', 'drawAbilityGates', 'drawBranchCaches', 'openedAbilityGates', 'collectedBranchCaches']) {
             if (!html.includes(feature)) throw new Error('Missing required game feature: ' + feature);
           }
-          if (!worker.includes('starlight-leap-v2.0')) {
-            throw new Error('Service worker cache version is not v2.0');
+          if (!worker.includes('starlight-leap-v2.1')) {
+            throw new Error('Service worker cache version is not v2.1');
           }
-          console.log('Starlight Leap v2.0 browser build validated.');
+          console.log('Starlight Leap v2.1 browser build validated.');
           NODE

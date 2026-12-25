@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.1 — Ability-Gated Branch Routes
+
+- Added four optional ability seals in the ruins, forest, fortress, and tide regions.
+- Added Starblade-, Windstep-, and Tide Breath-gated branch routes with platforms that only become solid after opening their seal.
+- Added four one-time Star Vein caches worth 40–60 crystals; route unlocks and cache claims persist.
+- Added migration-safe save fields for opened ability gates and claimed branch caches; the existing local save key remains unchanged.
+
+
 ## v2.0 — Hidden Trial & Star-Sight Exploration
 
 - Fixed the v1.9 water-zone drawing helper syntax issue identified by GitHub Actions.
