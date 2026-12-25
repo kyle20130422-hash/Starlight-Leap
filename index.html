@@ -140,7 +140,7 @@
 <div id="app">
   <canvas id="game" width="960" height="540" aria-label="星光跳躍遊戲畫面"></canvas>
   <div class="topbar">
-    <div class="brand">✦ 星光跳躍 <span style="font-weight:500;color:#9db8d5">/ STARLIGHT LEAP v1.8</span></div>
+    <div class="brand">✦ 星光跳躍 <span style="font-weight:500;color:#9db8d5">/ STARLIGHT LEAP v1.9</span></div>
     <div class="stats">
       <div class="stat" id="levelStat">第 1 關</div>
       <div class="stat" id="coinStat">◆ 0 / 14</div>
@@ -409,6 +409,7 @@ function audioMusicTick(){
 }
 function audioToggle(){audioEnabled=!audioEnabled;try{localStorage.setItem('starbound-audio',audioEnabled?'on':'off');}catch(e){}audioBtn.textContent=audioEnabled?'♫ 音效開':'♫ 音效關';if(audioEnabled)audioEnsure();}
 
+let movingPlatforms=[],underwaterActive=false,underwaterToastShown=false;
 let solids=[
  {x:0,y:470,w:560,h:90},{x:635,y:470,w:430,h:90},{x:1125,y:470,w:470,h:90},
  {x:1665,y:470,w:470,h:90},{x:2205,y:470,w:455,h:90},{x:2725,y:470,w:575,h:90},
@@ -602,6 +603,9 @@ const v18RouteData=[
 v18RouteData.forEach((route,i)=>{
  const level=levelTemplates[i];level.solids.push(...route.solids);level.coinPositions.push(...route.coins);level.enemies.push(...route.enemies);
 });
+// v1.9：移動平台、古代機關門與潮汐深水探索。
+levelTemplates[2].movingPlatforms=[{id:'furnace_lift_a',x:2020,y:285,baseX:2020,baseY:285,w:116,h:16,axis:'y',range:82,speed:1.05,phase:.4},{id:'furnace_lift_b',x:2200,y:350,baseX:2200,baseY:350,w:108,h:16,axis:'x',range:72,speed:.82,phase:1.7}];
+levelTemplates[4].movingPlatforms=[{id:'tide_lift_a',x:3010,y:365,baseX:3010,baseY:365,w:120,h:16,axis:'y',range:66,speed:.9,phase:.3},{id:'tide_lift_b',x:3170,y:330,baseX:3170,baseY:330,w:112,h:16,axis:'x',range:54,speed:.7,phase:2.1}];
 const v18ExtraQuests=[
  {id:'lower_archive_keeper',x:2510,y:426,name:'遺跡拓印師・朔',role:'下層迴廊委託',greeting:'古門下方的石刻還沒被記錄。幫我收集散落星晶，再清除守在回廊的生物。',quest:{id:'q_lower_archive',stages:[{title:'拓印星刻',description:'在星落古道收集 2 顆星晶。',target:2,reward:30,unit:'顆星晶',event:'crystal'},{title:'清理下層迴廊',description:'在星落古道擊敗 2 隻敵人。',target:2,reward:42,unit:'隻敵人',event:'enemy'}]}},
  {id:'moonwell_medic',x:1925,y:426,name:'根穴藥師・苔',role:'月井根穴委託',greeting:'月井的泉水被怪物攪渾了。先收集星晶穩定泉眼，再用星弧斬清除殘留的裂隙。',quest:{id:'q_moonwell',stages:[{title:'穩定月井',description:'在翠葉秘境收集 3 顆星晶。',target:3,reward:32,unit:'顆星晶',event:'crystal'},{title:'清除裂隙',description:'施展 2 次星弧斬。',target:2,reward:46,unit:'次星弧斬',event:'special'}]}},
@@ -645,6 +649,7 @@ function readPersistent(){
  return {skills:[],openedChests:[],brokenObjects:[],totalCrystals:0,run:null,unlockedRegions:[0],completedRegions:[],questProgress:{q_ruins:0,q_forest:0,q_fortress:0,q_core:0},claimedQuests:[],shopUpgrades:{sword:0,dash:0},exploredRooms:[],secretRoomDiscovered:false,secretRewardClaimed:false,keys:[],unlockedDoors:[],vaultDiscovered:false,secretBossDefeated:false,secretBossRewardClaimed:false,vaultRun:null,storyFragments:[],completedBosses:[],mainStoryComplete:false,accessoriesOwned:[],equippedAccessories:[],multiQuestStage:{},v13HiddenBossDiscovered:false,v13HiddenBossDefeated:false,ownedWeapons:['katana'],equippedWeapon:'katana',weaponPractice:{},weaponUpgradeLevels:{},weaponMastery:{}};
 }
 let persistent=readPersistent();
+persistent.activatedMechanisms=Array.isArray(persistent.activatedMechanisms)?persistent.activatedMechanisms:[];persistent.tidalBreath=!!persistent.tidalBreath;
 persistent.seenRegionIntros=Array.isArray(persistent.seenRegionIntros)?persistent.seenRegionIntros:[];
 persistent.seenBossIntros=Array.isArray(persistent.seenBossIntros)?persistent.seenBossIntros:[];
 persistent.accessoriesOwned=Array.isArray(persistent.accessoriesOwned)?persistent.accessoriesOwned:[];
@@ -700,6 +705,7 @@ function cycleWeapon(quick=true){const owned=weaponCatalog.filter(w=>persistent.
 
 
 function persistData(){
+ persistent.activatedMechanisms=Array.isArray(persistent.activatedMechanisms)?persistent.activatedMechanisms:[];persistent.tidalBreath=!!persistent.tidalBreath;
  persistent.skills=[...unlockedSkills];
  persistent.weaponUpgradeLevels=persistent.weaponUpgradeLevels&&typeof persistent.weaponUpgradeLevels==='object'?persistent.weaponUpgradeLevels:{};persistent.weaponMastery=persistent.weaponMastery&&typeof persistent.weaponMastery==='object'?persistent.weaponMastery:{};
  persistent.questProgress=persistent.questProgress||{q_ruins:0,q_forest:0,q_fortress:0,q_core:0};
@@ -909,6 +915,7 @@ function buyShopItem(id,cost){
 }
 function interactNpc(){
  if(state!=='playing')return;
+ if(sceneMode==='region'&&levelIndex===0&&!persistent.activatedMechanisms.includes('ruins_lift_gate')&&Math.abs((player.x+player.w/2)-3450)<82&&Math.abs(player.y-405)<90){persistent.activatedMechanisms.push('ruins_lift_gate');persistData();saveRun();toast('古代升降門已啟動！遠方石門開啟。');return;}
  if(sceneMode==='hub'){
   if(nearbyPortal){const portal=nearbyPortal;if(!(persistent.unlockedRegions||[0]).includes(portal.region)){toast(portal.region===1?'先完成星落古道，才能開啟翠葉秘境。':portal.region===2?'先完成翠葉秘境，才能開啟熔光要塞。':portal.region===3?'先完成熔光要塞，才能開啟星光核心。':'先完成星光核心主線，才能開啟星潮群島。');return;}travelToRegion(portal.region);return;}
   if(nearbyNpcActor){openNpcDialog(nearbyNpcActor);return;}
@@ -1016,6 +1023,7 @@ function resetPlayer(x=70,y=405){player={x,y,w:28,h:42,vx:0,vy:0,ground:false,fa
 function loadLevel(index){
  sceneMode='region';nearbyNpcActor=null;nearbyPortal=null;levelIndex=index;currentLevel=levelTemplates[index];worldW=currentLevel.worldW;beginRegionIntro(index);
  solids=currentLevel.solids.map(v=>({...v}));spikes=currentLevel.spikes.map(v=>({...v}));
+ movingPlatforms=(currentLevel.movingPlatforms||[]).map(v=>({...v,phase:v.phase||0,prevX:v.x,prevY:v.y}));underwaterActive=false;underwaterToastShown=false;
  coins=currentLevel.coinPositions.map(([x,y],i)=>({x,y,r:10,got:false,phase:i*.8}));
  const feature=featureTemplates[index]||{walls:[],platforms:[],chests:[]};
  breakables=feature.walls.map(v=>({...v,broken:persistent.brokenObjects.includes(v.id),hitFlash:0}));
@@ -1031,6 +1039,7 @@ function loadLevel(index){
  resetPlayer(checkpoints[checkpointIndex].x,checkpoints[checkpointIndex].spawnY??currentLevel.startY);updateHud();
 }
 function loadHub(savedPosition=null){
+ movingPlatforms=[];underwaterActive=false;underwaterToastShown=false;
  sceneMode='hub';nearbyNpcActor=null;nearbyPortal=null;currentLevel=hubTemplate;worldW=hubTemplate.worldW;
  solids=hubTemplate.solids.map(v=>({...v}));spikes=[];coins=[];breakables=[];chests=[];secretPlatforms=[];worldKeys=[];lockedDoors=[];dashGates=[];nearbyLockedDoor=null;checkpoints=hubTemplate.checkpoints.map(v=>({...v}));goal={...hubTemplate.goal};enemies=[];boss=null;bossProjectiles=[];bossArenaHazard=null;specialTimer=0;specialCooldown=0;specialTargets=new Set();weaponSkillTimer=0;weaponSkillCooldown=0;weaponSkillHitsLeft=0;weaponSkillTargets=new Set();weaponComboStep=0;weaponComboWindow=0;
  coinsGot=0;checkpointIndex=0;invuln=0;shake=0;particles=[];attackTimer=0;attackCooldown=0;attackTargets=new Set();dashHitTargets=new Set();
@@ -1218,7 +1227,9 @@ function update(dt){elapsed+=dt;
  if(player.dashTimer>0)player.dashTimer=Math.max(0,player.dashTimer-dt);
  if(pressed.dash){if(player.dashCooldown<=0){player.dashTimer=persistent.shopUpgrades.starStep?.25:.19;player.dashCooldown=Math.max(.45,(unlockedSkills.has('windstep')?.82:1.05)-.09*(persistent.shopUpgrades.dash||0)-(persistent.shopUpgrades.starStep?.12:0)-.12*(persistent.shopUpgrades.windBranch||0)-(equippedAccessory('wind_feather')?.18:0));player.dashDir=keys.left&&!keys.right?-1:keys.right&&!keys.left?1:player.face;player.face=player.dashDir;player.vx=player.dashDir*((persistent.shopUpgrades.starStep?700:620)+55*(persistent.shopUpgrades.windBranch||0));player.vy=0;dashHitTargets.clear();burst(player.x+14,player.y+21,'#7feaff',12);audioSfx('dash');}}
  pressed.dash=false;
- const accel=keys.shift?1900:1500,max=keys.shift?285:220;
+ underwaterActive=sceneMode==='region'&&levelIndex===4&&player.x+player.w>2880&&player.x<3270&&player.y+player.h>270&&player.y<470;
+ if(underwaterActive&&!persistent.tidalBreath){persistent.tidalBreath=true;persistData();toast('取得永久探索能力：潮息。水下可自由調整浮沉。');}
+ const accel=underwaterActive?650:(keys.shift?1900:1500),max=underwaterActive?155:(keys.shift?285:220);
  const dir=(keys.right?1:0)-(keys.left?1:0);
  if(dir){player.vx+=dir*accel*dt;player.face=dir;}else{player.vx*=Math.pow(.0008,dt);if(Math.abs(player.vx)<5)player.vx=0;}
  player.vx=Math.max(-max,Math.min(max,player.vx));
@@ -1227,17 +1238,19 @@ function update(dt){elapsed+=dt;
  if(specialCooldown>0)specialCooldown=Math.max(0,specialCooldown-dt);if(specialTimer>0)specialTimer=Math.max(0,specialTimer-dt);
  if(player.ground){player.coyote=.11;player.jumpsRemaining=2;}else player.coyote=Math.max(0,player.coyote-dt);
  if(player.jumpBuffer>0&&(player.coyote>0||player.jumpsRemaining>0)){const groundedJump=player.coyote>0;playerAction='jump';player.vy=-535;player.ground=false;player.jumpsRemaining=groundedJump?1:0;player.coyote=0;player.jumpBuffer=0;burst(player.x+14,player.y+40,groundedJump?'#9fe8ff':'#d9b7ff',groundedJump?4:10);audioSfx('jump');}
- if(!keys.jump&&player.vy< -180)player.vy+=1050*dt;
- player.vy=Math.min(820,player.vy+1450*dt);
+ if(underwaterActive){if(keys.jump)player.vy-=920*dt;player.vy*=Math.pow(.78,dt*10);player.vy=Math.max(-210,Math.min(210,player.vy+420*dt));}
+ else{if(!keys.jump&&player.vy< -180)player.vy+=1050*dt;player.vy=Math.min(820,player.vy+1450*dt);}
  if(player.dashTimer>0){player.vx=player.dashDir*(620+55*(persistent.shopUpgrades.windBranch||0));player.vy=0;playerAction='dash';}
  // Horizontal collision
+ for(const p of movingPlatforms){p.prevX=p.x;p.prevY=p.y;p.phase+=dt*p.speed;const offset=Math.sin(p.phase)*p.range;p.x=p.axis==='x'?p.baseX+offset:p.baseX;p.y=p.axis==='y'?p.baseY+offset:p.baseY;if(player.ground&&Math.abs((player.y+player.h)-p.prevY)<3&&player.x+player.w>p.prevX&&player.x<p.prevX+p.w){player.x+=p.x-p.prevX;player.y+=p.y-p.prevY;}}
  player.x+=player.vx*dt;
- for(const s of solids.concat(secretPlatforms.filter(p=>p.active),breakables.filter(b=>!b.broken),lockedDoors.filter(d=>!persistent.unlockedDoors.includes(d.id)))){if(overlap(player,s)){if(player.vx>0)player.x=s.x-player.w;else if(player.vx<0)player.x=s.x+s.w;player.vx=0;}}
+ const mechanismGate={x:3660,y:380,w:24,h:90};
+ for(const s of solids.concat(movingPlatforms,secretPlatforms.filter(p=>p.active),breakables.filter(b=>!b.broken),lockedDoors.filter(d=>!persistent.unlockedDoors.includes(d.id)),...(sceneMode==='region'&&levelIndex===0&&!persistent.activatedMechanisms.includes('ruins_lift_gate')?[mechanismGate]:[]))){if(overlap(player,s)){if(player.vx>0)player.x=s.x-player.w;else if(player.vx<0)player.x=s.x+s.w;player.vx=0;}}
  for(const g of dashGates){const canDashThrough=player.dashTimer>0&&(!g.requiresSkill||unlockedSkills.has(g.requiresSkill));if(!canDashThrough&&overlap(player,g)){if(player.vx>0)player.x=g.x-player.w;else if(player.vx<0)player.x=g.x+g.w;player.vx=0;}}
  player.x=Math.max(0,Math.min(worldW-player.w,player.x));
  // Vertical collision; only land on a platform from above
  const oldY=player.y;player.y+=player.vy*dt;player.ground=false;
- for(const s of solids.concat(secretPlatforms.filter(p=>p.active),breakables.filter(b=>!b.broken))){if(overlap(player,s)){if(player.vy>=0&&oldY+player.h<=s.y+8){player.y=s.y-player.h;player.vy=0;player.ground=true;}else if(player.vy<0&&oldY>=s.y+s.h-4){player.y=s.y+s.h;player.vy=0;}}}
+ for(const s of solids.concat(movingPlatforms,secretPlatforms.filter(p=>p.active),breakables.filter(b=>!b.broken),...(sceneMode==='region'&&levelIndex===0&&!persistent.activatedMechanisms.includes('ruins_lift_gate')?[{x:3660,y:380,w:24,h:90}]:[]))){if(overlap(player,s)){if(player.vy>=0&&oldY+player.h<=s.y+8){player.y=s.y-player.h;player.vy=0;player.ground=true;}else if(player.vy<0&&oldY>=s.y+s.h-4){player.y=s.y+s.h;player.vy=0;}}}
  player.anim+=dt*(Math.abs(player.vx)>10?10:3);
  if(attackCooldown>0)attackCooldown-=dt;if(weaponChainWindow>0)weaponChainWindow=Math.max(0,weaponChainWindow-dt);if(weaponComboWindow>0){weaponComboWindow=Math.max(0,weaponComboWindow-dt);if(weaponComboWindow<=0)weaponComboStep=0;}
  if(attackTimer>0)attackTimer-=dt;
@@ -1532,6 +1545,9 @@ function drawStoryCaptions(){
  if(bossIntroTimer>0)drawBox(bossIntroText,sceneIntroTimer>0?190:118,'#e9b58e');
 }
 
+function drawMovingPlatform(p){const x=Math.round(p.x-camera);if(x+p.w<0||x>W)return;ctx.save();ctx.shadowColor='#8fe8ed';ctx.shadowBlur=13;ctx.fillStyle='#315c6b';ctx.fillRect(x,p.y,p.w,p.h);ctx.shadowBlur=0;ctx.fillStyle='#a7f4e9';ctx.fillRect(x,p.y,p.w,4);ctx.strokeStyle='#d2ffff';ctx.strokeRect(x+1,p.y+1,p.w-2,p.h-2);ctx.restore();}
+function drawMechanism(){if(sceneMode!=='region'||levelIndex!==0)return;const x=3450-camera,open=persistent.activatedMechanisms.includes('ruins_lift_gate');ctx.save();ctx.shadowColor='#f2d28a';ctx.shadowBlur=14;ctx.fillStyle=open?'#6caa8b':'#b58a4e';ctx.fillRect(x-12,421,24,34);ctx.fillStyle='#f6e5b8';ctx.beginPath();ctx.arc(x,416,9,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#fff0c8';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText(open?'機關已啟動':(Math.abs(player.x+player.w/2-3450)<82?'E 啟動機關':'古代開門機關'),x,400);if(!open){ctx.fillStyle='#7d6044';ctx.fillRect(3660-camera,380,24,90);ctx.strokeStyle='#f1cb86';ctx.strokeRect(3660-camera,380,24,90);}}ctx.restore();}
+function drawWaterZone(){if(sceneMode!=='region'||levelIndex!==4)return;const x=2880-camera;ctx.save();const g=ctx.createLinearGradient(0,270,0,470);g.addColorStop(0,'#4bd5df30');g.addColorStop(1,'#087cae88');ctx.fillStyle=g;ctx.fillRect(x,270,390,200);ctx.strokeStyle='#a5f5f2aa';ctx.lineWidth=2;ctx.beginPath();for(let px=0;px<=390;px+=8){const py=270+Math.sin(elapsed*2.5+px*.035)*4;if(px===0)ctx.moveTo(x+px,py);else ctx.lineTo(x+px,py);}ctx.stroke();ctx.fillStyle='#e0ffff';ctx.font='bold 12px system-ui';ctx.fillText('潮汐深水區・潮息 '+(persistent.tidalBreath?'已掌握':'探索中'),x+12,293);ctx.restore();}
 function drawPlatform(s){const x=Math.round(s.x-camera);if(x+s.w<0||x>W)return;ctx.fillStyle=currentLevel.theme.platform;ctx.fillRect(x,s.y,s.w,s.h);ctx.fillStyle=currentLevel.theme.top;ctx.fillRect(x,s.y,s.w,5);ctx.fillStyle='#172b3b';for(let bx=x+8;bx<x+s.w-8;bx+=34){ctx.fillRect(bx,s.y+17,17,3);ctx.fillRect(bx+12,s.y+37,10,3);}ctx.fillStyle=currentLevel.theme.top;ctx.fillRect(x,s.y,s.w,2);}
 function drawSpikes(sp){let x=sp.x-camera;if(x+sp.w<0||x>W)return;const count=Math.floor(sp.w/19);for(let i=0;i<count;i++){const sx=x+i*(sp.w/count);ctx.beginPath();ctx.moveTo(sx,sp.y+sp.h);ctx.lineTo(sx+sp.w/count/2,sp.y);ctx.lineTo(sx+sp.w/count,sp.y+sp.h);ctx.closePath();ctx.fillStyle='#b7c8ce';ctx.fill();ctx.strokeStyle='#627b86';ctx.stroke();}}
 function drawBreakable(b){if(b.broken)return;const x=Math.round(b.x-camera);if(x+b.w<0||x>W)return;ctx.save();ctx.fillStyle=b.hitFlash>0?'#efffff':b.kind==='secret'?'#31546b':b.kind==='warded'?'#4c3d69':'#765238';ctx.fillRect(x,b.y,b.w,b.h);ctx.strokeStyle=b.kind==='secret'?'#8ec9df':b.kind==='warded'?'#d8b5ff':'#d5a66e';ctx.lineWidth=2;ctx.strokeRect(x+1,b.y+1,b.w-2,b.h-2);if(b.kind==='secret'||b.kind==='warded'){ctx.strokeStyle=b.kind==='warded'?'#e4c9ff':'#b6eaff';ctx.beginPath();ctx.moveTo(x+4,b.y+8);ctx.lineTo(x+12,b.y+18);ctx.lineTo(x+7,b.y+30);ctx.lineTo(x+15,b.y+42);ctx.stroke();ctx.fillStyle='#9beaff';ctx.font='10px sans-serif';ctx.fillText(b.kind==='warded'?'✦':'?',x+6,b.y-5);}else{ctx.strokeStyle='#dca86b';ctx.beginPath();ctx.moveTo(x+4,b.y+5);ctx.lineTo(x+b.w-4,b.y+b.h-5);ctx.moveTo(x+b.w-4,b.y+5);ctx.lineTo(x+4,b.y+b.h-5);ctx.stroke();}ctx.restore();}
@@ -1690,7 +1706,7 @@ function drawCheckpoint(cp,i){const x=cp.x-camera;if(x<-30||x>W+30)return;ctx.fi
 function render(){ctx.save();if(gamePrefs.screenShake&&shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);drawBackground();if(gamePrefs.particles)drawAmbientEffects();
  // atmospheric floor haze
  const haze=ctx.createLinearGradient(0,430,0,540);haze.addColorStop(0,'#8bc6ca10');haze.addColorStop(1,'#07121c88');ctx.fillStyle=haze;ctx.fillRect(0,430,W,110);
- solids.forEach(drawPlatform);secretPlatforms.filter(p=>p.active).forEach(drawPlatform);breakables.forEach(drawBreakable);chests.forEach(drawChest);lockedDoors.forEach(drawLockedDoor);dashGates.forEach(drawDashGate);worldKeys.forEach(drawKeyPickup);spikes.forEach(drawSpikes);checkpoints.forEach(drawCheckpoint);coins.forEach(drawCoin);enemies.forEach(drawEnemy);drawNPC();drawExtraRegionNPCs();drawHubPortals();drawTrainingYard();drawBoss();drawBossProjectiles();drawBossArenaHazard();if(sceneMode==='region'||sceneMode==='secret'||sceneMode==='vault')drawGoal();drawSecretGate();drawSecretRelic();drawV13HiddenGate();drawPlayer();drawAttackEffect();drawSpecialEffect();drawWeaponSkillEffect();
+ solids.forEach(drawPlatform);movingPlatforms.forEach(drawMovingPlatform);secretPlatforms.filter(p=>p.active).forEach(drawPlatform);breakables.forEach(drawBreakable);chests.forEach(drawChest);lockedDoors.forEach(drawLockedDoor);dashGates.forEach(drawDashGate);worldKeys.forEach(drawKeyPickup);spikes.forEach(drawSpikes);checkpoints.forEach(drawCheckpoint);coins.forEach(drawCoin);enemies.forEach(drawEnemy);drawNPC();drawExtraRegionNPCs();drawHubPortals();drawTrainingYard();drawBoss();drawBossProjectiles();drawBossArenaHazard();drawWaterZone();drawMechanism();if(sceneMode==='region'||sceneMode==='secret'||sceneMode==='vault')drawGoal();drawSecretGate();drawSecretRelic();drawV13HiddenGate();drawPlayer();drawAttackEffect();drawSpecialEffect();drawWeaponSkillEffect();
  if(gamePrefs.particles){for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.fillRect(p.x-camera,p.y,p.size,p.size);}}ctx.globalAlpha=1;
  // area labels
  ctx.fillStyle='#e5f5ffb8';ctx.font='700 13px system-ui';ctx.letterSpacing='2px';const zones=currentLevel.zones;for(const z of zones){const zx=z.x-camera;if(zx>-160&&zx<W+30)ctx.fillText(z.t,zx,82);}for(const c of chests){if(c.revealed&&!c.opened){ctx.fillStyle='#ffe5a8';ctx.font='700 11px system-ui';ctx.fillText('隱藏密室',c.x-camera-12,c.y-12);}}if(gamePrefs.captions)drawStoryCaptions();ctx.restore();}
